@@ -39,9 +39,14 @@ export default function StudentLiveClassesPage() {
         // Refresh the list when a new class is scheduled
         fetchLiveClasses();
       });
+      // Refresh when an instructor reschedules or cancels a class
+      socket.on('live-class-updated', fetchLiveClasses);
+      socket.on('live-class-cancelled', fetchLiveClasses);
 
       return () => {
         socket.off('live-class-scheduled');
+        socket.off('live-class-updated', fetchLiveClasses);
+        socket.off('live-class-cancelled', fetchLiveClasses);
       };
     }
   }, []);
