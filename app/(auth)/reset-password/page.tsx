@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLoading } from '@/components/ui/LoadingSpinner';
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -177,7 +178,7 @@ export default function ResetPasswordPage() {
       }
       leftSubtitle="Pick a new password to keep your learning progress and profile safe."
     >
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageLoading />}>
         <ResetPasswordForm />
       </Suspense>
     </StudentAuthSplitShell>

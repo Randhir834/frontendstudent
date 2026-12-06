@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLoading } from '@/components/ui/LoadingSpinner';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
@@ -19,11 +20,7 @@ export default function DashboardRedirectPage() {
   }, [user, loading, router]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-      </div>
-    );
+    return <PageLoading />;
   }
 
   return null;

@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLoading } from '@/components/ui/LoadingSpinner';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -114,14 +115,7 @@ export default function CourseFinderPage() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="w-12 h-12 sm:w-16 sm:h-16 text-primary-600 animate-spin mx-auto mb-4" />
-          <p className="text-base sm:text-lg text-gray-600">Loading questionnaire...</p>
-        </div>
-      </div>
-    );
+    return <PageLoading />;
   }
 
   return (

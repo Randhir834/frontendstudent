@@ -1,7 +1,9 @@
 'use client';
 
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+
 import { useEffect, useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import Card, { CardContent } from '@/components/ui/Card';
 import CourseCard from '@/components/ui/CourseCard';
@@ -10,24 +12,29 @@ import type { Course } from '@/types';
 import { PageLoading } from '@/components/ui/LoadingSpinner';
 
 function MyCoursesContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [enrollments, setEnrollments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const search = searchParams?.get('search') || '';
 
+  const fetchEnrollments = async (background = false) => {
+    try {
+      if (!background) setLoading(true);
+      const data = await enrollmentService.getEnrollments();
+      setEnrollments(data.enrollments || []);
+    } catch (error) {
+      if (background) throw error;
+      console.error('Failed to fetch enrollments:', error);
+      setEnrollments([]);
+    } finally {
+      if (!background) setLoading(false);
+    }
+  };
+
+  useDataRefresh('courses enrollments learning', () => fetchEnrollments(true));
+
   useEffect(() => {
-    const fetchEnrollments = async () => {
-      try {
-        setLoading(true);
-        const data = await enrollmentService.getEnrollments();
-        setEnrollments(data.enrollments || []);
-      } catch (error) {
-        console.error('Failed to fetch enrollments:', error);
-        setEnrollments([]);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchEnrollments();
   }, []);
 
@@ -85,11 +92,7 @@ function MyCoursesContent() {
         </div>
 
         {/* Course Grid */}
-        {loading ? (
-          <div className="flex items-center justify-center min-h-[400px]">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
-          </div>
-        ) : filteredEnrollments.length === 0 ? (
+        {loading ? <PageLoading /> : filteredEnrollments.length === 0 ? (
           <div className="relative bg-gradient-to-br from-gray-50 to-blue-50 rounded-2xl p-12 border border-gray-200 shadow-lg">
             <div className="text-center">
               <div className="w-20 h-20 bg-gradient-to-br from-gray-400 to-gray-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl">
@@ -108,7 +111,7 @@ function MyCoursesContent() {
               </p>
               {enrollments.length === 0 && (
                 <button
-                  onClick={() => window.location.href = '/student/courses'}
+                  onClick={() => router.push('/student/courses')}
                   className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white font-semibold rounded-xl hover:from-green-700 hover:to-emerald-700 transition-all hover:scale-105 shadow-lg"
                 >
                   Browse Courses
@@ -138,7 +141,7 @@ function MyCoursesContent() {
 
 export default function MyCoursesPage() {
   return (
-    <Suspense fallback={<PageLoading message="Loading your courses..." />}>
+    <Suspense fallback={<PageLoading />}>
       <MyCoursesContent />
     </Suspense>
   );

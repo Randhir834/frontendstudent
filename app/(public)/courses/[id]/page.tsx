@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLoading } from '@/components/ui/LoadingSpinner';
 import { useState, useEffect, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -73,11 +74,7 @@ export default function CourseDetailsPage({ params }: CourseDetailsPageProps) {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-100 via-purple-100 to-pink-100 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
-      </div>
-    );
+    return <PageLoading />;
   }
 
   if (!course) {

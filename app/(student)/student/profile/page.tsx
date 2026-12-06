@@ -168,7 +168,7 @@ export default function StudentProfilePage() {
   };
 
   if (loading) {
-    return <PageLoading message="Loading profile..." />;
+    return <PageLoading />;
   }
 
   const displayName = user?.name || 'Student';

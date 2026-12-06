@@ -1,5 +1,8 @@
 'use client';
 
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+
+import { PageLoading } from '@/components/ui/LoadingSpinner';
 import { useEffect, useState, Suspense } from 'react';
 import { BookOpen } from 'lucide-react';
 import CourseCard from '@/components/ui/CourseCard';
@@ -13,9 +16,9 @@ function StudentCoursesContent() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchCourses = async () => {
+  const fetchCourses = async (background = false) => {
     try {
-      setLoading(true);
+      if (!background) setLoading(true);
       
       // Get published courses with enrollment status
       const data = await courseService.getPublishedCourses({});
@@ -38,12 +41,15 @@ function StudentCoursesContent() {
       
       setCourses(coursesWithEnrollment);
     } catch (error) {
+      if (background) throw error;
       console.error('Failed to fetch courses:', error);
       setCourses([]);
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
+
+  useDataRefresh('courses enrollments learning', () => fetchCourses(true), isAuthenticated);
 
   useEffect(() => {
     // Only fetch courses after authentication is confirmed
@@ -54,11 +60,7 @@ function StudentCoursesContent() {
 
   // Show loading while checking authentication
   if (authLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
-      </div>
-    );
+    return <PageLoading />;
   }
 
   const enrolledCourses = courses.filter(c => c.is_enrolled);
@@ -141,11 +143,7 @@ function StudentCoursesContent() {
         </div>
 
         {/* Course Sections */}
-        {loading ? (
-          <div className="flex items-center justify-center min-h-[400px]">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
-          </div>
-        ) : courses.length === 0 ? (
+        {loading ? <PageLoading /> : courses.length === 0 ? (
           <div className="relative bg-white rounded-2xl p-8 sm:p-12 border border-gray-200 shadow-lg">
             <div className="absolute inset-0 bg-gradient-to-r from-purple-50 via-pink-50 to-purple-50 rounded-2xl opacity-50"></div>
             <div className="relative text-center">
@@ -233,7 +231,7 @@ function StudentCoursesContent() {
 
 export default function StudentCoursesPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoading />}>
       <StudentCoursesContent />
     </Suspense>
   );

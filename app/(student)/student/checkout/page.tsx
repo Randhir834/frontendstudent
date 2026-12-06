@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLoading } from '@/components/ui/LoadingSpinner';
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ShoppingCart, CreditCard, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
@@ -80,14 +81,7 @@ function CheckoutContent() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[600px]">
-        <div className="flex flex-col items-center gap-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
-          <p className="text-gray-600">Loading checkout...</p>
-        </div>
-      </div>
-    );
+    return <PageLoading />;
   }
 
   if (error || !course) {
@@ -261,11 +255,7 @@ function CheckoutContent() {
 
 export default function CheckoutPage() {
   return (
-    <Suspense fallback={
-      <div className="flex items-center justify-center min-h-[600px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
-      </div>
-    }>
+    <Suspense fallback={<PageLoading />}>
       <CheckoutContent />
     </Suspense>
   );

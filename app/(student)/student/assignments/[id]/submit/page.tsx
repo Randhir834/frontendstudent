@@ -1,5 +1,6 @@
 'use client';
 
+import { PageLoading } from '@/components/ui/LoadingSpinner';
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
@@ -191,11 +192,7 @@ export default function SubmitAssignmentPage() {
   };
 
   if (loading) {
-    return (
-      <div className="p-3 sm:p-4 md:p-6 lg:p-8">
-        <div className="text-center py-8">Loading...</div>
-      </div>
-    );
+    return <PageLoading />;
   }
 
   if (error || !assignment) {

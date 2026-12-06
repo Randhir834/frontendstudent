@@ -1,5 +1,7 @@
 'use client';
 
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+import { PageLoading } from '@/components/ui/LoadingSpinner';
 import { useEffect, useState } from 'react';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { notificationService } from '@/services/notificationService';
@@ -8,9 +10,20 @@ import type { Notification } from '@/types';
 export default function StudentNotificationsPage() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
+  const [loading, setLoading] = useState(true);
+
+  const fetchNotifications = async () => {
+    const data = await notificationService.getNotifications();
+    setNotifications(data.notifications || []);
+  };
+
   useEffect(() => {
-    notificationService.getNotifications().then((d) => setNotifications(d.notifications)).catch(() => setNotifications([]));
+    void fetchNotifications().catch(console.error).finally(() => setLoading(false));
   }, []);
+
+  useDataRefresh('notifications', fetchNotifications);
+
+  if (loading) return <PageLoading />;
 
   return (
     <div className="p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6">

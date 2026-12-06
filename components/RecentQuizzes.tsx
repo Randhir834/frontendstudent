@@ -1,8 +1,11 @@
 'use client';
 
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+
+import { SectionLoading } from '@/components/ui/LoadingSpinner';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FileQuestion, Clock, CheckCircle2, XCircle, Loader2, AlertCircle } from 'lucide-react';
+import { FileQuestion, Clock, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { quizService } from '@/services/quizService';
@@ -13,28 +16,32 @@ export default function RecentQuizzes() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    const fetchQuizzes = async () => {
-      try {
-        setLoading(true);
-        const data = await quizService.getMyAttempts();
-        // Get only the 3 most recent completed attempts
-        const recent = (data.attempts || [])
-          .filter((attempt: QuizAttempt) => attempt.status === 'completed')
-          .slice(0, 3);
-        setAttempts(recent);
-        setError('');
-      } catch (err: any) {
-        console.error('Failed to fetch quizzes:', err);
-        // Only show error if it's a genuine error (not 404 or empty response)
-        if (err.response?.status && err.response.status !== 404) {
-          setError('Failed to load quizzes');
-        }
-        setAttempts([]);
-      } finally {
-        setLoading(false);
+  const fetchQuizzes = async (background = false) => {
+    try {
+      if (!background) setLoading(true);
+      const data = await quizService.getMyAttempts();
+      // Get only the 3 most recent completed attempts
+      const recent = (data.attempts || [])
+        .filter((attempt: QuizAttempt) => attempt.status === 'completed')
+        .slice(0, 3);
+      setAttempts(recent);
+      setError('');
+    } catch (err: any) {
+      if (background) throw err;
+      console.error('Failed to fetch quizzes:', err);
+      // Only show error if it's a genuine error (not 404 or empty response)
+      if (err.response?.status && err.response.status !== 404) {
+        setError('Failed to load quizzes');
       }
-    };
+      setAttempts([]);
+    } finally {
+      if (!background) setLoading(false);
+    }
+  };
+
+  useDataRefresh('learning courses enrollments', () => fetchQuizzes(true));
+
+  useEffect(() => {
 
     fetchQuizzes();
   }, []);
@@ -93,11 +100,7 @@ export default function RecentQuizzes() {
         <CardHeader>
           <CardTitle>Recent Quizzes</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="size-6 animate-spin text-[#1E88E5]" />
-          </div>
-        </CardContent>
+        <CardContent><SectionLoading /></CardContent>
       </Card>
     );
   }

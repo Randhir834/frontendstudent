@@ -1,8 +1,11 @@
 'use client';
 
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+
+import { SectionLoading } from '@/components/ui/LoadingSpinner';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ClipboardList, Clock, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { ClipboardList, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { assignmentService } from '@/services/assignmentService';
@@ -13,26 +16,30 @@ export default function RecentAssignments() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    const fetchAssignments = async () => {
-      try {
-        setLoading(true);
-        const data = await assignmentService.getMySubmissions();
-        // Get only the 3 most recent submissions
-        const recent = (data.submissions || []).slice(0, 3);
-        setSubmissions(recent);
-        setError('');
-      } catch (err: any) {
-        console.error('Failed to fetch assignments:', err);
-        // Only show error if it's a genuine error (not 404 or empty response)
-        if (err.response?.status && err.response.status !== 404) {
-          setError('Failed to load assignments');
-        }
-        setSubmissions([]);
-      } finally {
-        setLoading(false);
+  const fetchAssignments = async (background = false) => {
+    try {
+      if (!background) setLoading(true);
+      const data = await assignmentService.getMySubmissions();
+      // Get only the 3 most recent submissions
+      const recent = (data.submissions || []).slice(0, 3);
+      setSubmissions(recent);
+      setError('');
+    } catch (err: any) {
+      if (background) throw err;
+      console.error('Failed to fetch assignments:', err);
+      // Only show error if it's a genuine error (not 404 or empty response)
+      if (err.response?.status && err.response.status !== 404) {
+        setError('Failed to load assignments');
       }
-    };
+      setSubmissions([]);
+    } finally {
+      if (!background) setLoading(false);
+    }
+  };
+
+  useDataRefresh('learning courses enrollments', () => fetchAssignments(true));
+
+  useEffect(() => {
 
     fetchAssignments();
   }, []);
@@ -80,11 +87,7 @@ export default function RecentAssignments() {
         <CardHeader>
           <CardTitle>Recent Assignments</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="size-6 animate-spin text-[#1E88E5]" />
-          </div>
-        </CardContent>
+        <CardContent><SectionLoading /></CardContent>
       </Card>
     );
   }

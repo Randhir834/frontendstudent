@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sparkles, ArrowRight, Loader2, BookOpen } from 'lucide-react';
+import { Sparkles, ArrowRight, BookOpen } from 'lucide-react';
 import { recommendationService, type CourseRecommendation } from '@/services/recommendationService';
 import { PageLoading } from '@/components/ui/LoadingSpinner';
 
@@ -38,22 +38,7 @@ function ResultsContent() {
   }, [sessionId, router]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center p-4">
-        <div className="text-center">
-          <div className="relative">
-            <div className="w-20 h-20 mx-auto mb-6">
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 rounded-full animate-spin" style={{animationDuration: '3s'}}></div>
-              <div className="absolute inset-2 bg-white rounded-full flex items-center justify-center">
-                <Sparkles className="w-8 h-8 text-purple-600 animate-pulse" />
-              </div>
-            </div>
-          </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Finding Your Perfect Courses...</h2>
-          <p className="text-gray-600">Analyzing your responses to create personalized recommendations</p>
-        </div>
-      </div>
-    );
+    return <PageLoading />;
   }
 
   if (error) {
@@ -225,7 +210,7 @@ function ResultsContent() {
 
 export default function ResultsPage() {
   return (
-    <Suspense fallback={<PageLoading message="Finding your perfect courses..." />}>
+    <Suspense fallback={<PageLoading />}>
       <ResultsContent />
     </Suspense>
   );

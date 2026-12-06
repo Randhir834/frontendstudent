@@ -4,7 +4,6 @@ import { Toaster } from 'react-hot-toast';
 import OrganizationSchema from '@/components/SEO/OrganizationSchema';
 import WebSiteSchema from '@/components/SEO/WebSiteSchema';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
-import TopLoadingBar from "@/components/TopLoadingBar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -24,10 +23,10 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL('https://playfitclasses.com'),
   title: {
-    default: "Online Classes for Kids – Phonics, Public Speaking, Art & More | PlayFit",
+    default: "Online Classes for Kids – Phonics, Art & More | PlayFit",
     template: "%s | PlayFit"
   },
-  description: "Live online classes for kids aged 4–10 in Kolkata and across India. Learn Phonics, Public Speaking, Art, Chess, Piano, Abacus, Coding, and Rubik's Cube with expert instructors.",
+  description: "Live online classes for kids aged 4–10 across India. Phonics, Public Speaking, Art, Chess, Piano, Abacus & Coding with expert instructors.",
   authors: [{ name: 'PlayFit' }],
   creator: 'PlayFit',
   publisher: 'PlayFit',
@@ -41,8 +40,8 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: 'https://playfitclasses.com/',
     siteName: 'PlayFit',
-    title: 'Online Classes for Kids – Phonics, Public Speaking, Art & More | PlayFit',
-    description: 'Live online classes for kids aged 4–10 in Kolkata and across India. Learn Phonics, Public Speaking, Art, Chess, Piano, Abacus, Coding, and Rubik\'s Cube.',
+    title: 'Online Classes for Kids – Phonics, Art & More | PlayFit',
+    description: 'Live online classes for kids aged 4–10 across India. Phonics, Public Speaking, Art, Chess, Piano, Abacus & Coding with expert instructors.',
     images: [
       {
         url: '/og-image.jpg',
@@ -54,8 +53,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Online Classes for Kids – Phonics, Public Speaking, Art & More | PlayFit',
-    description: 'Live online classes for kids aged 4–10 in Kolkata and across India. Learn Phonics, Public Speaking, Art, Chess, Piano, and more.',
+    title: 'Online Classes for Kids – Phonics, Art & More | PlayFit',
+    description: 'Live online classes for kids aged 4–10 across India. Phonics, Public Speaking, Art, Chess, Piano, Abacus & Coding with expert instructors.',
     images: ['/og-image.jpg'],
     creator: '@playfitclasses',
   },
@@ -122,7 +121,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         <GoogleAnalytics />
-        <TopLoadingBar />
+
         {children}
         <Toaster position="top-right" />
       </body>

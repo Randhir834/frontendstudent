@@ -1,5 +1,7 @@
 'use client';
 
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -76,6 +78,10 @@ export default function StudentDashboardLayout({ children }: StudentDashboardLay
     };
   }, [router]);
 
+
+  useDataRefresh('users', async () => {
+    setUser(await userService.getProfile());
+  });
 
   const displayName = user?.name || 'Student';
   const avatarUrl = getAvatarUrlWithCacheBust(user?.avatar_url, displayName);

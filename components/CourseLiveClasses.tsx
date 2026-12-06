@@ -1,7 +1,13 @@
 'use client';
 
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+
+import { SectionLoading } from '@/components/ui/LoadingSpinner';
+import { canJoinLiveClass, getLiveClassStatus, isLiveClassAvailable } from '@/lib/liveClassTiming';
+import { useLiveClassClock } from '@/hooks/useLiveClassClock';
+
 import { useEffect, useState } from 'react';
-import { Calendar, Clock, Users, Loader2, ExternalLink, AlertCircle, Video } from 'lucide-react';
+import { Calendar, Clock, Users, ExternalLink, AlertCircle, Video } from 'lucide-react';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { liveClassService, type LiveClass } from '@/services/liveClassService';
@@ -11,29 +17,31 @@ interface CourseLiveClassesProps {
 }
 
 export default function CourseLiveClasses({ courseId }: CourseLiveClassesProps) {
-  const [liveClasses, setLiveClasses] = useState<LiveClass[]>([]);
+  const [classes, setLiveClasses] = useState<LiveClass[]>([]);
+  const now = useLiveClassClock(classes);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const liveClasses = classes.filter((liveClass) => isLiveClassAvailable(liveClass, now));
+
+  const fetchLiveClasses = async (background = false) => {
+    try {
+      if (!background) setLoading(true);
+      const data = await liveClassService.getLiveClassesByCourse(courseId);
+      setLiveClasses(data.liveClasses || []);
+      setError('');
+    } catch (err) {
+      if (background) throw err;
+      console.error('Failed to fetch live classes:', err);
+      setError('Failed to load live classes');
+      setLiveClasses([]);
+    } finally {
+      if (!background) setLoading(false);
+    }
+  };
+
+  useDataRefresh('live-classes courses', () => fetchLiveClasses(true));
 
   useEffect(() => {
-    const fetchLiveClasses = async () => {
-      try {
-        setLoading(true);
-        const data = await liveClassService.getLiveClassesByCourse(courseId);
-        // Filter for upcoming classes only
-        const upcomingClasses = (data.liveClasses || []).filter(
-          (lc: LiveClass) => liveClassService.isUpcoming(lc.scheduled_at)
-        );
-        setLiveClasses(upcomingClasses);
-        setError('');
-      } catch (err) {
-        console.error('Failed to fetch live classes:', err);
-        setError('Failed to load live classes');
-        setLiveClasses([]);
-      } finally {
-        setLoading(false);
-      }
-    };
 
     fetchLiveClasses();
   }, [courseId]);
@@ -70,11 +78,7 @@ export default function CourseLiveClasses({ courseId }: CourseLiveClassesProps) 
         <CardHeader>
           <CardTitle>Upcoming Live Classes</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="size-6 animate-spin text-[#1E88E5]" />
-          </div>
-        </CardContent>
+        <CardContent><SectionLoading /></CardContent>
       </Card>
     );
   }
@@ -120,6 +124,7 @@ export default function CourseLiveClasses({ courseId }: CourseLiveClassesProps) 
       <CardContent>
         <div className="space-y-3">
           {liveClasses.map((liveClass) => {
+            const isLive = getLiveClassStatus(liveClass, now) === 'live';
             const isStartingSoon = liveClassService.isStartingSoon(liveClass.scheduled_at);
             const isToday = liveClassService.isToday(liveClass.scheduled_at);
 
@@ -174,20 +179,22 @@ export default function CourseLiveClasses({ courseId }: CourseLiveClassesProps) 
                     </div>
 
                     <div className={`mt-3 text-sm font-medium ${isStartingSoon ? 'text-red-500' : 'text-[#1E88E5]'}`}>
-                      {getTimeUntilClass(liveClass.scheduled_at)}
+                      {isLive ? 'Live Now' : getTimeUntilClass(liveClass.scheduled_at)}
                     </div>
                   </div>
 
-                  <Button
+                  {canJoinLiveClass(liveClass, now) && <Button
                     size="sm"
-                    onClick={() => window.open(liveClass.meet_link, '_blank')}
+                    onClick={() => {
+                      if (canJoinLiveClass(liveClass)) window.open(liveClass.meet_link, '_blank', 'noopener,noreferrer');
+                    }}
                     className={`flex items-center gap-2 flex-shrink-0 ${
                       isStartingSoon ? 'bg-red-500 hover:bg-red-600' : 'bg-[#1E88E5] hover:bg-[#1E88E5]/90'
                     }`}
                   >
                     <Video className="size-4" />
-                    Join Class
-                  </Button>
+                    {isLive ? 'Join Now' : 'Join Class'}
+                  </Button>}
                 </div>
               </div>
             );

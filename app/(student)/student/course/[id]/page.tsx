@@ -1,8 +1,11 @@
 'use client';
 
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+
+import { PageLoading } from '@/components/ui/LoadingSpinner';
 import { useEffect, useMemo, useState, use } from 'react';
 import Link from 'next/link';
-import { Loader2, Users, BookOpen, CheckCircle2, Play, Star, Award, FileText, Video, Mail } from 'lucide-react';
+import { Users, BookOpen, CheckCircle2, Play, Star, Award, FileText, Video, Mail } from 'lucide-react';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { courseService } from '@/services/courseService';
@@ -18,24 +21,28 @@ export default function CourseDetailsPage({ params }: { params: Promise<{ id: st
   const [enrolled, setEnrolled] = useState(false);
   const [enrollmentData, setEnrollmentData] = useState<any>(null);
 
+  const fetchAll = async (background = false) => {
+    try {
+      if (!background) setLoading(true);
+      const [courseRes, enrollRes] = await Promise.all([
+        courseService.getCourseById(courseId),
+        enrollmentService.checkEnrollment(courseId).catch(() => ({ enrolled: false })),
+      ]);
+      setCourse(courseRes.course || null);
+      setEnrolled(!!enrollRes.enrolled);
+      setEnrollmentData(enrollRes);
+    } catch (error) {
+      if (background) throw error;
+      console.error('Failed to fetch course:', error);
+      setCourse(null);
+    } finally {
+      if (!background) setLoading(false);
+    }
+  };
+
+  useDataRefresh('courses enrollments learning materials', () => fetchAll(true));
+
   useEffect(() => {
-    const fetchAll = async () => {
-      try {
-        setLoading(true);
-        const [courseRes, enrollRes] = await Promise.all([
-          courseService.getCourseById(courseId),
-          enrollmentService.checkEnrollment(courseId).catch(() => ({ enrolled: false })),
-        ]);
-        setCourse(courseRes.course || null);
-        setEnrolled(!!enrollRes.enrolled);
-        setEnrollmentData(enrollRes);
-      } catch (error) {
-        console.error('Failed to fetch course:', error);
-        setCourse(null);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchAll();
   }, [courseId]);
 
@@ -45,13 +52,7 @@ export default function CourseDetailsPage({ params }: { params: Promise<{ id: st
   }, [course]);
 
   if (loading) {
-    return (
-      <div className="p-4 md:p-8 max-w-[1200px] mx-auto">
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="size-8 animate-spin text-[#1E88E5]" />
-        </div>
-      </div>
-    );
+    return <PageLoading />;
   }
 
   if (!course) {

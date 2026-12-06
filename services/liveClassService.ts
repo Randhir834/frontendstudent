@@ -68,43 +68,6 @@ export const liveClassService = {
     return `${this.formatDate(dateString)} at ${this.formatTime(dateString)}`;
   },
 
-  // Helper: Check if class is upcoming
-  isUpcoming(scheduledAt: string) {
-    return new Date(scheduledAt) > new Date();
-  },
-
-  // Helper: Check if class is ongoing
-  isOngoing(scheduledAt: string, durationMinutes: number) {
-    const now = new Date().getTime();
-    const startTime = new Date(scheduledAt).getTime();
-    const endTime = startTime + (durationMinutes * 60 * 1000);
-    return now >= startTime && now <= endTime;
-  },
-
-  // Helper: Check if class is completed
-  isCompleted(scheduledAt: string, durationMinutes: number) {
-    const now = new Date().getTime();
-    const startTime = new Date(scheduledAt).getTime();
-    const endTime = startTime + (durationMinutes * 60 * 1000);
-    return now > endTime;
-  },
-
-  // Helper: Check if students can join the class (upcoming or ongoing, but not completed)
-  canJoinClass(scheduledAt: string, durationMinutes: number) {
-    return !this.isCompleted(scheduledAt, durationMinutes);
-  },
-
-  // Helper: Get class status
-  getClassStatus(scheduledAt: string, durationMinutes: number): 'upcoming' | 'ongoing' | 'completed' {
-    if (this.isOngoing(scheduledAt, durationMinutes)) {
-      return 'ongoing';
-    } else if (this.isCompleted(scheduledAt, durationMinutes)) {
-      return 'completed';
-    } else {
-      return 'upcoming';
-    }
-  },
-
   // Helper: Check if class is today
   isToday(scheduledAt: string) {
     const classDate = new Date(scheduledAt);

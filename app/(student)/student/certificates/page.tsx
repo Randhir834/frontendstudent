@@ -1,5 +1,8 @@
 'use client';
 
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+
+import { PageLoading } from '@/components/ui/LoadingSpinner';
 import { useEffect, useState } from 'react';
 import { 
   Award, Download, Calendar, CheckCircle, Loader2, 
@@ -19,19 +22,22 @@ export default function CertificatesPage() {
     fetchCertificates();
   }, []);
 
-  const fetchCertificates = async () => {
+  const fetchCertificates = async (background = false) => {
     try {
-      setLoading(true);
+      if (!background) setLoading(true);
       setError(null);
       const data = await certificateService.getMyCertificates();
       setCertificates(data.certificates);
     } catch (err) {
+      if (background) throw err;
       console.error('Failed to fetch certificates:', err);
       setError('Failed to load certificates');
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
+
+  useDataRefresh('learning enrollments', () => fetchCertificates(true));
 
   const handleDownload = async (certificateId: number) => {
     try {
@@ -71,16 +77,7 @@ export default function CertificatesPage() {
   };
 
   if (loading) {
-    return (
-      <div className="p-6 max-w-6xl mx-auto">
-        <div className="flex items-center justify-center h-96">
-          <div className="text-center">
-            <Loader2 className="w-12 h-12 animate-spin text-[#1E88E5] mx-auto mb-4" />
-            <p className="text-[#78909C]">Loading your certificates...</p>
-          </div>
-        </div>
-      </div>
-    );
+    return <PageLoading />;
   }
 
   return (

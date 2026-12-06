@@ -1,7 +1,13 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
-import { Calendar, Clock, Loader2, ExternalLink, AlertCircle, BookOpen, Video, User } from 'lucide-react';
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+
+import { PageLoading } from '@/components/ui/LoadingSpinner';
+import { canJoinLiveClass, getLiveClassStatus, isLiveClassAvailable } from '@/lib/liveClassTiming';
+import { useLiveClassClock } from '@/hooks/useLiveClassClock';
+
+import { useEffect, useMemo, useState, Suspense } from 'react';
+import { Calendar, Clock, ExternalLink, AlertCircle, BookOpen, Video, User } from 'lucide-react';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import StudentDashboardLayout from '@/components/layouts/StudentDashboardLayout';
@@ -31,25 +37,31 @@ interface CourseWithLiveClasses {
 }
 
 function StudentCourseLiveClassesContent() {
-  const [courses, setCourses] = useState<CourseWithLiveClasses[]>([]);
+  const [enrolledCourses, setCourses] = useState<CourseWithLiveClasses[]>([]);
+  const classTimings = useMemo(() => enrolledCourses.flatMap((course) => course.live_classes), [enrolledCourses]);
+  const now = useLiveClassClock(classTimings);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const fetchCoursesWithLiveClasses = async (background = false) => {
+    try {
+      if (!background) setLoading(true);
+      const data = await liveClassService.getCoursesWithLiveClasses();
+      setCourses(data.courses || []);
+      setError('');
+    } catch (err) {
+      if (background) throw err;
+      console.error('Failed to fetch courses with live classes:', err);
+      setError('Failed to load courses');
+      setCourses([]);
+    } finally {
+      if (!background) setLoading(false);
+    }
+  };
+
+  useDataRefresh('live-classes enrollments courses', () => fetchCoursesWithLiveClasses(true));
+
   useEffect(() => {
-    const fetchCoursesWithLiveClasses = async () => {
-      try {
-        setLoading(true);
-        const data = await liveClassService.getCoursesWithLiveClasses();
-        setCourses(data.courses || []);
-        setError('');
-      } catch (err) {
-        console.error('Failed to fetch courses with live classes:', err);
-        setError('Failed to load courses');
-        setCourses([]);
-      } finally {
-        setLoading(false);
-      }
-    };
 
     fetchCoursesWithLiveClasses();
   }, []);
@@ -92,6 +104,10 @@ function StudentCourseLiveClassesContent() {
     return 'Starting now!';
   };
 
+  const courses = enrolledCourses.map((course) => ({
+    ...course,
+    live_classes: course.live_classes.filter((liveClass) => isLiveClassAvailable(liveClass, now)),
+  }));
   const totalUpcomingClasses = courses.reduce((sum, course) => sum + course.live_classes.length, 0);
 
   return (
@@ -140,11 +156,7 @@ function StudentCourseLiveClassesContent() {
         )}
 
         {/* Loading State */}
-        {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="size-8 animate-spin text-[#1E88E5]" />
-          </div>
-        ) : courses.length === 0 ? (
+        {loading ? <PageLoading /> : courses.length === 0 ? (
           <Card>
             <CardContent>
               <div className="text-center py-12">
@@ -206,8 +218,10 @@ function StudentCourseLiveClassesContent() {
                     ) : (
                       <div className="space-y-3 max-h-[400px] overflow-y-auto">
                         {course.live_classes.map((liveClass) => {
-                          const timeUntil = getTimeUntilClass(liveClass.scheduled_at);
-                          const isStartingSoon = new Date(liveClass.scheduled_at).getTime() - new Date().getTime() < 15 * 60 * 1000;
+                          const isLive = getLiveClassStatus(liveClass, now) === 'live';
+                          const timeUntil = isLive ? 'Live Now' : getTimeUntilClass(liveClass.scheduled_at);
+                          const timeUntilStart = Date.parse(liveClass.scheduled_at) - now;
+                          const isStartingSoon = timeUntilStart > 0 && timeUntilStart < 15 * 60 * 1000;
 
                           return (
                             <div
@@ -254,8 +268,9 @@ function StudentCourseLiveClassesContent() {
                                   {/* Description - Hidden */}
                                 </div>
 
-                                <a
+                                {canJoinLiveClass(liveClass, now) && <a
                                   href={liveClass.meet_link}
+                                  onClick={(event) => { if (!canJoinLiveClass(liveClass)) event.preventDefault(); }}
                                   target="_blank"
                                   rel="noreferrer"
                                   className={`p-2 rounded-lg transition-colors flex-shrink-0 ${
@@ -266,7 +281,7 @@ function StudentCourseLiveClassesContent() {
                                   title="Join Google Meet"
                                 >
                                   <ExternalLink className="size-4" />
-                                </a>
+                                </a>}
                               </div>
                             </div>
                           );
@@ -286,7 +301,7 @@ function StudentCourseLiveClassesContent() {
 
 export default function StudentCourseLiveClassesPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoading />}>
       <StudentCourseLiveClassesContent />
     </Suspense>
   );

@@ -1,10 +1,12 @@
 'use client';
 
+import { SectionLoading } from '@/components/ui/LoadingSpinner';
 import { useEffect, useState } from 'react';
-import { Star, Quote, Loader2, MessageSquare, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Star, Quote, MessageSquare, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getApprovedReviews } from '@/services/reviewService';
 import { Review } from '@/types';
-import { io, Socket } from 'socket.io-client';
+import { io } from 'socket.io-client';
+import API_BASE_URL from '@/services/apiConfig';
 
 export default function ReviewsSection() {
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -15,41 +17,24 @@ export default function ReviewsSection() {
   useEffect(() => {
     fetchReviews();
 
-    // Connect to Socket.IO for real-time updates
-    const socket: Socket = io(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001', {
-      transports: ['websocket', 'polling'],
-    });
-
-    socket.on('connect', () => {
-      console.log('[ReviewsSection] Socket connected');
-    });
-
-    // Listen for review approval events
-    socket.on('review-approved', (data) => {
-      console.log('[ReviewsSection] Review approved:', data);
-      // Refresh the reviews list
-      fetchReviews();
-    });
-
-    socket.on('disconnect', () => {
-      console.log('[ReviewsSection] Socket disconnected');
-    });
-
-    // Cleanup on unmount
+    const socket = io(new URL(API_BASE_URL, window.location.origin).origin);
+    const refresh = () => void fetchReviews(true);
+    socket.on('review-approved', refresh);
     return () => {
+      socket.off('review-approved', refresh);
       socket.disconnect();
     };
   }, []);
 
-  const fetchReviews = async () => {
+  const fetchReviews = async (background = false) => {
     try {
-      setLoading(true);
-      const data = await getApprovedReviews(50); // Get up to 50 reviews
-      setReviews(data.reviews);
+      const data = await getApprovedReviews(50);
+      setReviews(data.reviews || []);
+      setCurrentPage((page) => Math.min(page, Math.max(0, Math.ceil((data.reviews?.length || 0) / reviewsPerPage) - 1)));
     } catch (error) {
       console.error('Failed to fetch reviews:', error);
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
 
@@ -84,9 +69,7 @@ export default function ReviewsSection() {
     return (
       <section className="py-16 px-4 bg-gradient-to-br from-[#F8FAFC] to-white">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-[#6366F1]" />
-          </div>
+          <SectionLoading />
         </div>
       </section>
     );

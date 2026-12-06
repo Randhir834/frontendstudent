@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionLoading } from '@/components/ui/LoadingSpinner';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -42,9 +43,7 @@ export default function CoursesSection() {
     return (
       <section id="courses" className="py-12 xs:py-16 sm:py-20 md:py-24 lg:py-28 bg-gradient-to-br from-gray-50 via-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-3 xs:px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
-          </div>
+          <SectionLoading />
         </div>
       </section>
     );

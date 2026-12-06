@@ -1,97 +1,27 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { canJoinLiveClass, getLiveClassStatus, isLiveClassAvailable } from '@/lib/liveClassTiming';
+
 import Link from 'next/link';
-import { Calendar, Clock, ExternalLink, Loader2, AlertCircle, PlayCircle, Video } from 'lucide-react';
+import { Calendar, Clock, ExternalLink, AlertCircle, PlayCircle, Video } from 'lucide-react';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
-import api from '@/services/api';
 
-interface LiveClass {
-  id: number;
-  course_id: number;
-  course_title: string;
-  thumbnail_url?: string;
-  title: string;
-  description?: string;
-  meet_link: string;
-  scheduled_at: string;
-  duration_minutes: number;
-  status: string;
-  instructor_name?: string;
-  created_at: string;
-}
+import type { LiveClass } from '@/services/liveClassService';
 
-export default function UpcomingLiveClasses() {
-  const [classes, setClasses] = useState<LiveClass[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    fetchLiveClasses();
-
-    // Auto-refresh every 30 seconds to update class statuses
-    const interval = setInterval(() => {
-      fetchLiveClasses();
-    }, 30000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const fetchLiveClasses = async () => {
-    try {
-      setLoading(true);
-      
-      // Check if user is authenticated
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      if (!token) {
-        console.log('No auth token found, skipping live classes fetch');
-        setClasses([]);
-        setError('');
-        setLoading(false);
-        return;
-      }
-      
-      // Use the new live-classes endpoint (returns scheduled classes for enrolled courses)
-      const response = await api.get('/live-classes');
-      const allClasses = response.data.liveClasses || [];
-      
-      // Get current date/time
-      const now = new Date();
-      
-      // Filter for upcoming classes only (future or happening soon)
-      const upcomingClasses = allClasses.filter((liveClass: LiveClass) => {
-        const scheduledTime = new Date(liveClass.scheduled_at);
-        return scheduledTime.getTime() > now.getTime() && liveClass.status === 'scheduled';
-      });
-
-      // Sort by scheduled date/time (earliest first)
-      const sortedClasses = upcomingClasses.sort((a: LiveClass, b: LiveClass) => {
-        return new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime();
-      });
-
-      // Get only the top 3 classes
-      const topClasses = sortedClasses.slice(0, 3);
-      setClasses(topClasses);
-      setError('');
-    } catch (err: any) {
-      console.error('Failed to fetch live classes:', err);
-      
-      const status = err.response?.status;
-      if (status === 401) {
-        // Don't show error for auth issues - user might not be logged in yet
-        console.log('Authentication required for live classes');
-        setError('');
-      } else if (!status || status >= 500) {
-        setError('Failed to load live classes');
-      } else {
-        setError('');
-      }
-      setClasses([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+export default function UpcomingLiveClasses({
+  liveClasses,
+  now,
+  error,
+}: {
+  liveClasses: LiveClass[];
+  now: number;
+  error: string;
+}) {
+  const classes = liveClasses
+    .filter((liveClass) => isLiveClassAvailable(liveClass, now))
+    .sort((a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at))
+    .slice(0, 3);
 
   const formatDateTime = (scheduledAt: string) => {
     try {
@@ -156,41 +86,6 @@ export default function UpcomingLiveClasses() {
       return false;
     }
   };
-
-  if (loading) {
-    return (
-      <div className="relative">
-        {/* Background Gradient Blur */}
-        <div className="absolute inset-0 bg-gradient-to-r from-purple-100 via-pink-100 to-blue-100 rounded-3xl blur-3xl opacity-30 -z-10"></div>
-        
-        <Card className="relative bg-white/80 backdrop-blur-sm border-2 border-white shadow-xl">
-          <CardHeader className="px-8 sm:px-10 py-6 sm:py-8">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center shadow-lg">
-                <Video className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-              </div>
-              <CardTitle className="text-lg sm:text-xl md:text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent pb-0.5 leading-tight">
-                Upcoming Live Classes
-              </CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent className="px-8 sm:px-10 py-6 sm:py-8">
-            <div className="flex items-center justify-center py-12">
-              <div className="text-center">
-                <div className="relative w-16 h-16 mx-auto mb-4">
-                  <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full animate-ping opacity-75"></div>
-                  <div className="relative w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center shadow-xl">
-                    <Loader2 className="w-8 h-8 text-white animate-spin" />
-                  </div>
-                </div>
-                <p className="text-sm text-gray-600 font-medium">Loading your classes...</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   if (error) {
     return (
@@ -302,7 +197,8 @@ export default function UpcomingLiveClasses() {
             {classes.map((liveClass, index) => {
               const isTodayClass = isToday(liveClass.scheduled_at);
               const isStartingSoonClass = isStartingSoon(liveClass.scheduled_at);
-              const timeUntil = getTimeUntilClass(liveClass.scheduled_at);
+              const isLive = getLiveClassStatus(liveClass, now) === 'live';
+              const timeUntil = isLive ? 'Live Now' : getTimeUntilClass(liveClass.scheduled_at);
 
               // Define gradient colors for each class card
               const gradients = [
@@ -385,8 +281,9 @@ export default function UpcomingLiveClasses() {
 
                       {/* Join Button */}
                       <div className="flex sm:flex-col items-center sm:items-end gap-2 flex-shrink-0">
-                        <a
+                        {canJoinLiveClass(liveClass, now) && <a
                           href={liveClass.meet_link}
+                          onClick={(event) => { if (!canJoinLiveClass(liveClass)) event.preventDefault(); }}
                           target="_blank"
                           rel="noreferrer"
                           className={`inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all duration-300 hover:scale-105 shadow-lg hover:shadow-xl whitespace-nowrap ${
@@ -395,7 +292,7 @@ export default function UpcomingLiveClasses() {
                               : `bg-gradient-to-r ${gradient.from} ${gradient.to} text-white hover:opacity-90`
                           }`}
                         >
-                          {isStartingSoonClass ? (
+                          {isLive || isStartingSoonClass ? (
                             <>
                               <PlayCircle className="w-4 h-4" />
                               Join Now
@@ -406,7 +303,7 @@ export default function UpcomingLiveClasses() {
                               Join Class
                             </>
                           )}
-                        </a>
+                        </a>}
                       </div>
                     </div>
 

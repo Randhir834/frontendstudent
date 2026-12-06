@@ -108,9 +108,9 @@ export const SITE_CONFIG = {
 
   // SEO & Metadata
   seo: {
-    defaultTitle: "Online Classes for Kids – Phonics, Public Speaking, Art & More | PlayFit",
+    defaultTitle: "Online Classes for Kids – Phonics, Art & More | PlayFit",
     titleTemplate: "%s | PlayFit",
-    defaultDescription: "Live online classes for kids aged 4–10 worldwide. Learn Phonics, Public Speaking, Art, Chess, Piano, Abacus, Coding, and more with expert instructors from India. Join students from 15+ countries.",
+    defaultDescription: "Live online classes for kids aged 4–10 across India. Phonics, Public Speaking, Art, Chess, Piano, Abacus & Coding with expert instructors.",
     keywords: ["online classes for kids", "online classes for kids worldwide", "global kids education", "international online learning", "phonics classes online", "public speaking for kids", "live online classes", "virtual classes for children", "kids education from home"],
     twitterHandle: "@playfitclasses",
   },

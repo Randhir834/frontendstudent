@@ -1,5 +1,12 @@
 'use client';
 
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+
+import { PageLoading } from '@/components/ui/LoadingSpinner';
+import { canJoinLiveClass, getLiveClassStatus } from '@/lib/liveClassTiming';
+import { useLiveClassClock } from '@/hooks/useLiveClassClock';
+
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Video, Calendar, Clock, ExternalLink, Sparkles, BookOpen, Filter, User } from 'lucide-react';
 import Button from '@/components/ui/Button';
@@ -21,35 +28,19 @@ interface LiveClass {
 }
 
 export default function StudentLiveClassesPage() {
+  const router = useRouter();
   const [liveClasses, setLiveClasses] = useState<LiveClass[]>([]);
+  const now = useLiveClassClock(liveClasses);
   const [filteredClasses, setFilteredClasses] = useState<LiveClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>('');
   const [selectedCourse, setSelectedCourse] = useState<string>('all');
 
   useEffect(() => {
-    fetchLiveClasses();
-    
-    // Set up Socket.IO listener for real-time updates
-    if (typeof window !== 'undefined' && (window as any).io) {
-      const socket = (window as any).io;
-      
-      socket.on('live-class-scheduled', (data: any) => {
-        console.log('New live class scheduled:', data);
-        // Refresh the list when a new class is scheduled
-        fetchLiveClasses();
-      });
-      // Refresh when an instructor reschedules or cancels a class
-      socket.on('live-class-updated', fetchLiveClasses);
-      socket.on('live-class-cancelled', fetchLiveClasses);
-
-      return () => {
-        socket.off('live-class-scheduled');
-        socket.off('live-class-updated', fetchLiveClasses);
-        socket.off('live-class-cancelled', fetchLiveClasses);
-      };
-    }
+    void fetchLiveClasses();
   }, []);
+
+  useDataRefresh('live-classes enrollments courses', () => fetchLiveClasses(true));
 
   useEffect(() => {
     // Filter classes when selection changes
@@ -60,9 +51,9 @@ export default function StudentLiveClassesPage() {
     }
   }, [selectedCourse, liveClasses]);
 
-  const fetchLiveClasses = async () => {
+  const fetchLiveClasses = async (background = false) => {
     try {
-      setLoading(true);
+      if (!background) setLoading(true);
       setError('');
       
       // Check if user is authenticated
@@ -89,6 +80,7 @@ export default function StudentLiveClassesPage() {
       setError('');
     } catch (error: any) {
       console.error('Failed to fetch live classes:', error);
+      if (background) return;
       
       // Set user-friendly error message
       if (error.response?.status === 401) {
@@ -104,7 +96,7 @@ export default function StudentLiveClassesPage() {
       setLiveClasses([]);
       setFilteredClasses([]);
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
 
@@ -143,29 +135,6 @@ export default function StudentLiveClassesPage() {
       const date = new Date(scheduledAt);
       const today = new Date();
       return date.toDateString() === today.toDateString();
-    } catch (error) {
-      return false;
-    }
-  };
-
-  const isPast = (scheduledAt: string): boolean => {
-    if (!scheduledAt) return false;
-    try {
-      return new Date(scheduledAt).getTime() < new Date().getTime();
-    } catch (error) {
-      return false;
-    }
-  };
-
-  const isUpcoming = (scheduledAt: string): boolean => {
-    if (!scheduledAt) return false;
-    try {
-      const classTime = new Date(scheduledAt).getTime();
-      const now = new Date().getTime();
-      const today = new Date().setHours(0, 0, 0, 0);
-      const classDate = new Date(scheduledAt).setHours(0, 0, 0, 0);
-      
-      return classDate > today || (classDate === today && classTime > now);
     } catch (error) {
       return false;
     }
@@ -267,7 +236,7 @@ export default function StudentLiveClassesPage() {
             <Button
               onClick={() => {
                 if (error.includes('log in')) {
-                  window.location.href = '/login';
+                  router.replace('/login');
                 } else {
                   fetchLiveClasses();
                 }
@@ -278,19 +247,7 @@ export default function StudentLiveClassesPage() {
             </Button>
           </div>
         </div>
-      ) : loading ? (
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <div className="relative w-16 h-16 mx-auto mb-4">
-              <div className="absolute inset-0 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full animate-ping opacity-75"></div>
-              <div className="relative w-16 h-16 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center shadow-xl">
-                <Video className="w-8 h-8 text-white animate-pulse" />
-              </div>
-            </div>
-            <p className="text-sm text-gray-600 font-medium">Loading your classes...</p>
-          </div>
-        </div>
-      ) : liveClasses.length === 0 ? (
+      ) : loading ? <PageLoading /> : liveClasses.length === 0 ? (
         <div className="relative bg-white rounded-2xl p-8 sm:p-12 border border-gray-200 shadow-lg overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-r from-green-50 via-emerald-50 to-teal-50 rounded-2xl opacity-50"></div>
           <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-green-200 to-emerald-200 rounded-full blur-3xl opacity-20"></div>
@@ -365,8 +322,9 @@ export default function StudentLiveClassesPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
             {filteredClasses.map((liveClass, index) => {
               const isTodayClass = isToday(liveClass.scheduled_at);
-              const isPastClass = isPast(liveClass.scheduled_at);
-              const isUpcomingClass = isUpcoming(liveClass.scheduled_at);
+              const status = getLiveClassStatus(liveClass, now);
+              const isPastClass = status === 'completed' || status === 'cancelled';
+              const isUpcomingClass = status === 'upcoming';
               const { date, time } = formatDateTime(liveClass.scheduled_at);
               
               return (
@@ -457,22 +415,24 @@ export default function StudentLiveClassesPage() {
 
                     {/* Enhanced Join Button */}
                     <div className="pt-2">
-                      {isPastClass ? (
+                      {!canJoinLiveClass(liveClass, now) ? (
                         <Button
                           disabled
                           className="w-full bg-gray-400 text-white flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold cursor-not-allowed"
                         >
-                          <span>Class Ended</span>
+                          <span>{status === 'cancelled' ? 'Cancelled' : isPastClass ? 'Class Ended' : 'Meeting link unavailable'}</span>
                         </Button>
                       ) : (
                         <Button
-                          onClick={() => window.open(liveClass.meet_link, '_blank')}
+                          onClick={() => {
+                            if (canJoinLiveClass(liveClass)) window.open(liveClass.meet_link, '_blank', 'noopener,noreferrer');
+                          }}
                           className={`w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 ${
                             isTodayClass ? 'animate-pulse shadow-green-500/50' : ''
                           }`}
                         >
                           <ExternalLink className="w-5 h-5" />
-                          <span>{isTodayClass ? 'Join Now' : 'Join Class'}</span>
+                          <span>{status === 'live' || isTodayClass ? 'Join Now' : 'Join Class'}</span>
                         </Button>
                       )}
                     </div>

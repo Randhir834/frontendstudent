@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Search, BookOpen, FileText, ClipboardList, HelpCircle, Video, FolderOpen, Loader2 } from 'lucide-react';
+import { Search, BookOpen, FileText, ClipboardList, HelpCircle, Video, FolderOpen } from 'lucide-react';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { searchService } from '@/services/searchService';
 import type { SearchResults } from '@/services/searchService';
@@ -43,11 +43,7 @@ function SearchResultsContent() {
 
   return (
     <div className="p-3 sm:p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
-      {loading && (
-        <div className="flex items-center justify-center py-8 sm:py-12">
-          <Loader2 className="h-6 w-6 sm:h-8 sm:w-8 animate-spin text-primary" />
-        </div>
-      )}
+      {loading && <PageLoading />}
 
       {!loading && query && (
         <>
@@ -187,7 +183,7 @@ function SearchResultsContent() {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<PageLoading message="Loading search results..." />}>
+    <Suspense fallback={<PageLoading />}>
       <SearchResultsContent />
     </Suspense>
   );

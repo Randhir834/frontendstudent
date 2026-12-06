@@ -1,5 +1,8 @@
 'use client';
 
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+
+import { PageLoading } from '@/components/ui/LoadingSpinner';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
@@ -32,7 +35,7 @@ export default function StudentQuizzesPage() {
     fetchQuizzes();
   }, []);
 
-  const fetchQuizzes = async () => {
+  const fetchQuizzes = async (background = false) => {
     try {
       const token = localStorage.getItem('token');
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/quizzes`, {
@@ -47,11 +50,14 @@ export default function StudentQuizzesPage() {
       const data = await response.json();
       setQuizzes(data.quizzes || []);
     } catch (err: any) {
+      if (background) throw err;
       setQuizzes([]);
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
+
+  useDataRefresh('learning courses enrollments', () => fetchQuizzes(true));
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -82,14 +88,7 @@ export default function StudentQuizzesPage() {
   });
 
   if (loading) {
-    return (
-      <div className="p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6">
-        <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-text-primary">
-          Quizzes / Tests
-        </h1>
-        <div className="text-center py-8">Loading...</div>
-      </div>
-    );
+    return <PageLoading />;
   }
 
   return (

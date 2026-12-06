@@ -1,5 +1,12 @@
 'use client';
 
+import { PageLoading } from '@/components/ui/LoadingSpinner';
+
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+
+import { canJoinLiveClass, getLiveClassStatus } from '@/lib/liveClassTiming';
+import { useLiveClassClock } from '@/hooks/useLiveClassClock';
+
 import { useEffect, useState } from 'react';
 import {
   Calendar,
@@ -28,38 +35,33 @@ interface ScheduledClassCard extends LiveClass {
 
 export default function StudentScheduledClassesPage() {
   const [classes, setClasses] = useState<ScheduledClassCard[]>([]);
+  const now = useLiveClassClock(classes);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'upcoming' | 'live' | 'completed'>('upcoming');
+  const [filter, setFilter] = useState<'all' | 'upcoming' | 'live' | 'completed'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [error, setError] = useState('');
 
-  const fetchScheduledClasses = async () => {
+  const fetchScheduledClasses = async (background = false) => {
     try {
-      setLoading(true);
+      if (!background) setLoading(true);
       setError('');
       const data = await liveClassService.getLiveClasses();
       setClasses(data.liveClasses || []);
     } catch (err: any) {
+      if (background) throw err;
       console.error('Failed to fetch scheduled classes:', err);
       setClasses([]);
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
+
+  useDataRefresh('live-classes enrollments courses', () => fetchScheduledClasses(true));
 
   useEffect(() => {
     fetchScheduledClasses();
   }, []);
 
-  const getClassStatus = (scheduledAt: string, durationMinutes: number) => {
-    const now = new Date();
-    const scheduledDate = new Date(scheduledAt);
-    const endDate = new Date(scheduledDate.getTime() + durationMinutes * 60000);
-
-    if (now < scheduledDate) return 'upcoming';
-    if (now >= scheduledDate && now <= endDate) return 'live';
-    return 'completed';
-  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -88,7 +90,7 @@ export default function StudentScheduledClassesPage() {
   };
 
   const filteredClasses = classes.filter((c) => {
-    const status = getClassStatus(c.scheduled_at, c.duration_minutes);
+    const status = getLiveClassStatus(c, now);
     const matchesFilter = filter === 'all' || status === filter;
     const matchesSearch =
       !searchQuery ||
@@ -101,9 +103,9 @@ export default function StudentScheduledClassesPage() {
 
   const stats = {
     total: classes.length,
-    upcoming: classes.filter((c) => getClassStatus(c.scheduled_at, c.duration_minutes) === 'upcoming').length,
-    live: classes.filter((c) => getClassStatus(c.scheduled_at, c.duration_minutes) === 'live').length,
-    completed: classes.filter((c) => getClassStatus(c.scheduled_at, c.duration_minutes) === 'completed').length,
+    upcoming: classes.filter((c) => getLiveClassStatus(c, now) === 'upcoming').length,
+    live: classes.filter((c) => getLiveClassStatus(c, now) === 'live').length,
+    completed: classes.filter((c) => getLiveClassStatus(c, now) === 'completed').length,
   };
 
   const formatDateTime = (dateString: string) => {
@@ -135,35 +137,6 @@ export default function StudentScheduledClassesPage() {
     window.open(meetLink, '_blank', 'noopener,noreferrer');
   };
 
-  // Loading skeleton component
-  const ClassCardSkeleton = () => (
-    <div className="bg-white rounded-xl border border-gray-200 p-0 overflow-hidden animate-pulse">
-      <div className="h-48 w-full bg-gray-200 rounded-t-xl"></div>
-      <div className="p-6">
-        <div className="flex items-start justify-between mb-4">
-          <div className="flex-1">
-            <div className="h-6 bg-gray-200 rounded w-3/4 mb-2"></div>
-            <div className="h-4 bg-gray-200 rounded w-1/2"></div>
-          </div>
-          <div className="h-6 bg-gray-200 rounded-full w-20"></div>
-        </div>
-        <div className="space-y-3">
-          <div className="flex items-center space-x-2">
-            <div className="h-4 w-4 bg-gray-200 rounded"></div>
-            <div className="h-4 bg-gray-200 rounded w-32"></div>
-          </div>
-          <div className="flex items-center space-x-2">
-            <div className="h-4 w-4 bg-gray-200 rounded"></div>
-            <div className="h-4 bg-gray-200 rounded w-24"></div>
-          </div>
-        </div>
-        <div className="mt-4 pt-4 border-t border-gray-100">
-          <div className="h-10 bg-gray-200 rounded w-full"></div>
-        </div>
-      </div>
-    </div>
-  );
-
   // Empty state component
   const EmptyState = () => (
     <div className="text-center py-16">
@@ -194,14 +167,7 @@ export default function StudentScheduledClassesPage() {
         <p className="text-gray-600">View all your scheduled live classes</p>
       </div>
 
-      {/* Loading State */}
-      {loading && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(6)].map((_, i) => (
-            <ClassCardSkeleton key={i} />
-          ))}
-        </div>
-      )}
+      {loading && <PageLoading />}
 
       {/* Classes Grid */}
       {!loading && (
@@ -211,7 +177,7 @@ export default function StudentScheduledClassesPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredClasses.map((classItem) => {
-                const status = getClassStatus(classItem.scheduled_at, classItem.duration_minutes);
+                const status = getLiveClassStatus(classItem, now);
                 const { date, time } = formatDateTime(classItem.scheduled_at);
 
                 return (
@@ -288,11 +254,13 @@ export default function StudentScheduledClassesPage() {
 
                         {/* Actions */}
                         <div className="flex gap-2 pt-4 border-t border-gray-100">
-                          {status === 'live' || status === 'upcoming' ? (
+                          {canJoinLiveClass(classItem, now) ? (
                             <Button
                               variant="primary"
                               size="sm"
-                              onClick={() => handleJoinClass(classItem.meet_link)}
+                              onClick={() => {
+                                if (canJoinLiveClass(classItem)) handleJoinClass(classItem.meet_link);
+                              }}
                               className="flex-1"
                             >
                               <ExternalLink className="w-4 h-4 mr-2" />
@@ -300,7 +268,7 @@ export default function StudentScheduledClassesPage() {
                             </Button>
                           ) : (
                             <Button variant="outline" size="sm" className="flex-1" disabled>
-                              Class Ended
+                              {status === 'cancelled' ? 'Cancelled' : status === 'completed' ? 'Class Ended' : 'Meeting link unavailable'}
                             </Button>
                           )}
                         </div>

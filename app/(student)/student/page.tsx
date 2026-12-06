@@ -1,74 +1,58 @@
 'use client';
 
+import { useDataRefresh } from '@/hooks/useDataRefresh';
+
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   BookOpen, Video, 
   Zap, Target
 } from 'lucide-react';
-import { dashboardService, DashboardData } from '@/services/dashboardService';
+import { enrollmentService } from '@/services/enrollmentService';
+import { liveClassService, type LiveClass } from '@/services/liveClassService';
+import { isLiveClassAvailable } from '@/lib/liveClassTiming';
+import { useLiveClassClock } from '@/hooks/useLiveClassClock';
 import { userService, UserProfile } from '@/services/userService';
 import UpcomingLiveClasses from '@/components/UpcomingLiveClasses';
 import { PageLoading } from '@/components/ui/LoadingSpinner';
 
 export default function StudentHomePage() {
-  const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
+  const [enrolledCourses, setEnrolledCourses] = useState(0);
+  const [liveClasses, setLiveClasses] = useState<LiveClass[]>([]);
+  const now = useLiveClassClock(liveClasses);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [classError, setClassError] = useState('');
+
+  const fetchEnrollments = async () => {
+    const { enrollments = [] } = await enrollmentService.getEnrollments();
+    setEnrolledCourses(enrollments.filter((enrollment: { status: string }) => enrollment.status === 'active').length);
+  };
+
+  const fetchClasses = async () => {
+    const { liveClasses: classes = [] } = await liveClassService.getLiveClasses();
+    setLiveClasses(classes);
+    setClassError('');
+  };
+
+  const fetchProfile = async () => {
+    setUser(await userService.getProfile());
+  };
 
   useEffect(() => {
-    const fetchAll = async () => {
-      try {
-        setLoading(true);
-        const [dashData, profile] = await Promise.all([
-          dashboardService.getDashboardData(),
-          userService.getProfile().catch(() => null)
-        ]);
-        setDashboardData(dashData);
-        setUser(profile);
-      } catch (err) {
-        console.error('Error fetching dashboard data:', err);
-        setError('Failed to load dashboard data');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchAll();
-
-    // Auto-refresh dashboard data every 60 seconds
-    const interval = setInterval(() => {
-      fetchAll();
-    }, 60000);
-
-    return () => clearInterval(interval);
+    void Promise.allSettled([fetchEnrollments(), fetchClasses(), fetchProfile()]).then((results) => {
+      if (results[1].status === 'rejected') setClassError('Failed to load live classes');
+      setLoading(false);
+    });
   }, []);
 
-  if (loading) {
-    return <PageLoading message="Loading your dashboard..." />;
-  }
+  useDataRefresh('courses enrollments learning', fetchEnrollments);
+  useDataRefresh('live-classes enrollments courses', fetchClasses);
+  useDataRefresh('users', fetchProfile);
 
-  if (error) {
-    return (
-      <div className="flex-1 flex items-center justify-center min-h-[60vh] sm:min-h-[70vh] p-4">
-        <div className="text-center max-w-md mx-auto">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <span className="text-3xl">😕</span>
-          </div>
-          <p className="text-base text-red-600 mb-4 font-medium">{error}</p>
-          <button 
-            onClick={() => window.location.reload()} 
-            className="px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all hover:scale-105 shadow-lg"
-          >
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <PageLoading />;
 
-  const stats = dashboardData?.stats || { enrolledCourses: 0, liveClasses: 0, achievements: 0 };
+  const activeClasses = liveClasses.filter((liveClass) => isLiveClassAvailable(liveClass, now)).length;
   const displayName = user?.name || 'Student';
 
   return (
@@ -106,7 +90,7 @@ export default function StudentHomePage() {
           {[
             { 
               label: 'Enrolled Courses', 
-              value: String(stats.enrolledCourses), 
+              value: String(enrolledCourses),
               icon: BookOpen, 
               gradient: 'from-blue-500 to-cyan-500',
               bgGradient: 'from-blue-50 to-cyan-50',
@@ -115,7 +99,7 @@ export default function StudentHomePage() {
             },
             { 
               label: 'Live Classes', 
-              value: String(stats.liveClasses), 
+              value: String(activeClasses),
               icon: Video, 
               gradient: 'from-purple-500 to-pink-500',
               bgGradient: 'from-purple-50 to-pink-50',
@@ -156,7 +140,7 @@ export default function StudentHomePage() {
 
         {/* Upcoming Live Classes */}
         <div className="mt-8 sm:mt-10">
-          <UpcomingLiveClasses />
+          <UpcomingLiveClasses liveClasses={liveClasses} now={now} error={classError} />
         </div>
       </main>
     </div>

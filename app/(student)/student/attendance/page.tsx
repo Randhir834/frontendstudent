@@ -1,7 +1,8 @@
 'use client';
 
+import { PageLoading } from '@/components/ui/LoadingSpinner';
 import { useEffect, useState } from 'react';
-import { Calendar, TrendingUp, TrendingDown, CheckCircle2, XCircle, Clock, BarChart3, Loader2 } from 'lucide-react';
+import { Calendar, TrendingUp, TrendingDown, CheckCircle2, XCircle, Clock, BarChart3 } from 'lucide-react';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { attendanceService } from '@/services/attendanceService';
 import { enrollmentService } from '@/services/enrollmentService';
@@ -120,13 +121,7 @@ export default function StudentAttendancePage() {
   });
 
   if (loading) {
-    return (
-      <div className="p-4 md:p-8 max-w-[1400px] mx-auto">
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="size-8 animate-spin text-[#1E88E5]" />
-        </div>
-      </div>
-    );
+    return <PageLoading />;
   }
 
   return (

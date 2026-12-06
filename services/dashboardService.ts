@@ -1,3 +1,4 @@
+import { canJoinLiveClass, isLiveClassAvailable, type LiveClassTiming } from '@/lib/liveClassTiming';
 import api from './api';
 import { enrollmentService } from './enrollmentService';
 import { liveClassService } from './liveClassService';
@@ -82,12 +83,8 @@ export const dashboardService = {
       // Count active live classes (not completed)
       if (results[1].status === 'fulfilled') {
         const allClasses = results[1].value.liveClasses || [];
-        liveClassesCount = allClasses.filter((cls: any) => {
-          const now = new Date().getTime();
-          const startTime = new Date(cls.scheduled_at).getTime();
-          const endTime = startTime + (cls.duration_minutes * 60 * 1000);
-          return now <= endTime; // Count upcoming and ongoing classes
-        }).length;
+        const now = Date.now();
+        liveClassesCount = allClasses.filter((cls: LiveClassTiming) => isLiveClassAvailable(cls, now)).length;
       }
 
       // Count assignments assigned to student
@@ -177,25 +174,21 @@ export const dashboardService = {
   // Get next live class
   getNextLiveClass: async (): Promise<LiveClass | null> => {
     try {
-      const liveClasses = await liveClassService.getLiveClasses();
-      
-      if (!liveClasses.data) return null;
+      const { liveClasses = [] } = await liveClassService.getLiveClasses();
+      const now = Date.now();
+      const [nextClass] = liveClasses
+        .filter((cls: LiveClassTiming & { meet_link?: string }) => canJoinLiveClass(cls, now))
+        .sort((a: LiveClassTiming, b: LiveClassTiming) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at));
 
-      const scheduledClasses = liveClasses.data
-        .filter((cls: any) => cls.status === 'scheduled')
-        .sort((a: any, b: any) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime());
-
-      if (scheduledClasses.length === 0) return null;
-
-      const nextClass = scheduledClasses[0];
+      if (!nextClass) return null;
       return {
         id: nextClass.id,
         title: nextClass.title,
-        course_name: nextClass.course?.title || 'Unknown Course',
+        course_name: nextClass.course_title || nextClass.course?.title || 'Unknown Course',
         scheduled_at: nextClass.scheduled_at,
         meet_link: nextClass.meet_link,
-        instructor_name: nextClass.instructor?.name || 'Instructor',
-        duration_minutes: nextClass.duration_minutes || 60
+        instructor_name: nextClass.instructor_name || nextClass.instructor?.name || 'Instructor',
+        duration_minutes: nextClass.duration_minutes ?? 60
       };
     } catch (error) {
       console.error('Error fetching next live class:', error);
