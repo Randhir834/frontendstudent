@@ -1323,6 +1323,7 @@ export default function Home() {
                   <li><Link href="#trial" className="text-xs sm:text-sm text-gray-300 hover:text-pink-400 transition-colors block py-1 hover:translate-x-1 transition-transform inline-block">Free Trial</Link></li>
                   <li><Link href="/login" className="text-xs sm:text-sm text-gray-300 hover:text-green-400 transition-colors block py-1 hover:translate-x-1 transition-transform inline-block">Student Login</Link></li>
                   <li><a href="/#contact" className="text-xs sm:text-sm text-gray-300 hover:text-amber-400 transition-colors block py-1 hover:translate-x-1 transition-transform inline-block">Help Center</a></li>
+                  <li><Link href="/privacy-policy" className="text-xs sm:text-sm text-gray-300 hover:text-blue-400 transition-colors block py-1 hover:translate-x-1 transition-transform inline-block">Privacy Policy</Link></li>
                 </ul>
               </div>
 

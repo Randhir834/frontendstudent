@@ -207,7 +207,7 @@ export default function Footer() {
                 <h4 className="text-white font-bold mb-3 text-sm">Legal</h4>
                 <ul className="space-y-2">
                   <li>
-                    <Link href="/privacy" className="text-gray-400 hover:text-white transition-colors text-sm">
+                    <Link href="/privacy-policy" className="text-gray-400 hover:text-white transition-colors text-sm">
                       Privacy Policy
                     </Link>
                   </li>

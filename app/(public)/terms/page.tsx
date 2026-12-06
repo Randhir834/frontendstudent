@@ -460,7 +460,7 @@ export default function TermsOfServicePage() {
             <Link href="/" className="hover:text-purple-600 transition-colors">
               Home
             </Link>
-            <Link href="/privacy" className="hover:text-purple-600 transition-colors">
+            <Link href="/privacy-policy" className="hover:text-purple-600 transition-colors">
               Privacy Policy
             </Link>
             <Link href="/cookies" className="hover:text-purple-600 transition-colors">

@@ -12,7 +12,7 @@ import {
 } from '@/lib/consent';
 import { isParentFacingPath } from '@/lib/metaPixel';
 
-const LEGAL_PATHS = ['/cookies', '/privacy', '/terms'];
+const LEGAL_PATHS = ['/cookies', '/privacy', '/privacy-policy', '/terms'];
 
 /** Opt-in banner for marketing cookies, shown on public parent-facing pages. */
 export default function CookieConsentBanner() {

@@ -32,6 +32,13 @@ const nextConfig: NextConfig = {
   },
 
   // Headers for SEO and security
+  // Old URL kept working: /privacy permanently redirects to the dedicated page
+  async redirects() {
+    return [
+      { source: '/privacy', destination: '/privacy-policy', permanent: true },
+    ];
+  },
+
   async headers() {
     return [
       {

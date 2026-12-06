@@ -445,7 +445,7 @@ export default function CookiePolicyPage() {
             <Link href="/" className="hover:text-orange-600 transition-colors">
               Home
             </Link>
-            <Link href="/privacy" className="hover:text-orange-600 transition-colors">
+            <Link href="/privacy-policy" className="hover:text-orange-600 transition-colors">
               Privacy Policy
             </Link>
             <Link href="/terms" className="hover:text-orange-600 transition-colors">

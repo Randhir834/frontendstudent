@@ -4,12 +4,12 @@ export const metadata: Metadata = {
   title: 'Privacy Policy – How We Protect Your Data',
   description: 'Read PlayFit\'s privacy policy. Learn how we collect, use, and protect your child\'s personal information on our online learning platform.',
   alternates: {
-    canonical: '/privacy',
+    canonical: '/privacy-policy',
   },
   openGraph: {
     title: 'Privacy Policy – How We Protect Your Data | PlayFit',
     description: 'Learn how we collect, use, and protect your personal information when you use PlayFit Classes.',
-    url: 'https://playfitclasses.com/privacy',
+    url: 'https://playfitclasses.com/privacy-policy',
     images: ['/logo.jpg'],
   },
   twitter: {
@@ -23,3 +23,7 @@ export const metadata: Metadata = {
     follow: true,
   },
 };
+
+export default function PrivacyPolicyLayout({ children }: { children: React.ReactNode }) {
+  return children;
+}
