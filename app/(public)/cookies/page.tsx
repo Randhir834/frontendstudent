@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ArrowLeft, Cookie, Settings, BarChart, Target, Shield } from 'lucide-react';
 import { SITE_CONFIG, getMailtoLink, getPhoneLink } from '@/lib/siteConfig';
+import { openConsentPreferences } from '@/lib/consent';
 
 export default function CookiePolicyPage() {
   return (
@@ -72,7 +73,7 @@ export default function CookiePolicyPage() {
             This Cookie Policy explains how PlayFit Classes ("we," "our," or "us") uses cookies and similar tracking technologies when you visit our website or use our services. This policy is part of our Privacy Policy and should be read together with it.
           </p>
           <p className="text-gray-700 leading-relaxed">
-            By continuing to browse or use our website, you agree to our use of cookies as described in this policy. You can change your cookie preferences at any time through your browser settings.
+            Strictly necessary cookies are always active. Marketing cookies, including the Meta Pixel, are only used if you choose &ldquo;Accept&rdquo; in our cookie banner. The Meta Pixel runs only on our public pages for parents, never in the student learning portal, and we never send your child&apos;s name or other personal details to Meta. You can change your choice at any time using the &ldquo;Cookie preferences&rdquo; button below.
           </p>
         </section>
 
@@ -334,6 +335,14 @@ export default function CookiePolicyPage() {
           <p className="text-gray-700 leading-relaxed mb-6">
             You have the right to accept or reject cookies. Most web browsers automatically accept cookies, but you can modify your browser settings to decline cookies if you prefer.
           </p>
+
+          <button
+            type="button"
+            onClick={openConsentPreferences}
+            className="mb-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-orange-600 text-white text-sm font-semibold hover:bg-orange-700"
+          >
+            Cookie preferences
+          </button>
 
           <h3 className="text-xl font-bold text-gray-900 mb-4">Browser Settings</h3>
           <p className="text-gray-700 mb-4 text-sm">

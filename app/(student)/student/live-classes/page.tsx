@@ -319,7 +319,7 @@ export default function StudentLiveClassesPage() {
             </div>
           )}
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
             {filteredClasses.map((liveClass, index) => {
               const isTodayClass = isToday(liveClass.scheduled_at);
               const status = getLiveClassStatus(liveClass, now);
@@ -330,7 +330,7 @@ export default function StudentLiveClassesPage() {
               return (
                 <div
                   key={liveClass.id}
-                  className={`group bg-white rounded-2xl border-2 transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 overflow-hidden ${
+                  className={`group relative bg-white rounded-2xl border-2 transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 overflow-hidden ${
                     isTodayClass 
                       ? 'border-green-400 shadow-lg shadow-green-500/30' 
                       : isPastClass

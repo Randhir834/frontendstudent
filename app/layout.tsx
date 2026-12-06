@@ -4,6 +4,8 @@ import { Toaster } from 'react-hot-toast';
 import OrganizationSchema from '@/components/SEO/OrganizationSchema';
 import WebSiteSchema from '@/components/SEO/WebSiteSchema';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
+import MetaPixel from '@/components/Analytics/MetaPixel';
+import CookieConsentBanner from '@/components/CookieConsentBanner';
 import "./globals.css";
 
 const geistSans = Geist({
@@ -121,8 +123,10 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         <GoogleAnalytics />
+        <MetaPixel />
 
         {children}
+        <CookieConsentBanner />
         <Toaster position="top-right" />
       </body>
     </html>

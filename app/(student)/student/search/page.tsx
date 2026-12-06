@@ -65,7 +65,7 @@ function SearchResultsContent() {
                     <BookOpen className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
                     Courses
                   </h2>
-                  <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
                     {results.courses.map((course: any) => (
                       <Link key={course.id} href={`/student/course/${course.id}`}>
                         <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
@@ -150,7 +150,7 @@ function SearchResultsContent() {
                     <FolderOpen className="h-5 w-5 text-primary" />
                     Categories
                   </h2>
-                  <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                     {results.categories.map((category: any) => (
                       <Link key={category.id} href={`/student/courses?category=${category.id}`}>
                         <Card className="hover:shadow-md transition-shadow cursor-pointer">

@@ -10,7 +10,6 @@ import { useEffect, useMemo, useState, Suspense } from 'react';
 import { Calendar, Clock, ExternalLink, AlertCircle, BookOpen, Video, User } from 'lucide-react';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
-import StudentDashboardLayout from '@/components/layouts/StudentDashboardLayout';
 import { liveClassService } from '@/services/liveClassService';
 import Link from 'next/link';
 
@@ -111,7 +110,7 @@ function StudentCourseLiveClassesContent() {
   const totalUpcomingClasses = courses.reduce((sum, course) => sum + course.live_classes.length, 0);
 
   return (
-    <StudentDashboardLayout>
+    <>
       <div className="p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1400px] mx-auto space-y-4 sm:space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
@@ -180,7 +179,7 @@ function StudentCourseLiveClassesContent() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
             {courses.map((course) => {
               return (
-                <Card key={course.course_id} className="hover:shadow-lg transition-shadow">
+                <Card key={course.course_id} className="min-w-0 hover:shadow-lg transition-shadow">
                   <CardHeader className="border-b border-[#E0E0E0]">
                     <div className="flex items-start gap-3">
                       <div className="p-2 bg-[#1E88E5]/10 rounded-lg flex-shrink-0">
@@ -195,8 +194,10 @@ function StudentCourseLiveClassesContent() {
                             <Video className="size-3" />
                             {course.live_classes.length} upcoming {course.live_classes.length === 1 ? 'class' : 'classes'}
                           </div>
-                          <div className="flex items-center gap-1">
-                            <div className="size-3 rounded-full bg-[#1E88E5]" style={{ width: `${course.progress}%` }} />
+                          <div className="flex items-center gap-1.5 whitespace-nowrap">
+                            <div className="w-16 h-1.5 rounded-full bg-[#E0E0E0] overflow-hidden" aria-hidden="true">
+                              <div className="h-full rounded-full bg-[#1E88E5]" style={{ width: `${Math.min(100, Math.max(0, course.progress || 0))}%` }} />
+                            </div>
                             {course.progress}% complete
                           </div>
                         </div>
@@ -295,7 +296,7 @@ function StudentCourseLiveClassesContent() {
           </div>
         )}
       </div>
-    </StudentDashboardLayout>
+    </>
   );
 }
 

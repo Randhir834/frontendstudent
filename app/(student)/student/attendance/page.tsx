@@ -176,7 +176,7 @@ export default function StudentAttendancePage() {
           </CardContent>
         </Card>
         
-        <Card>
+        <Card className="col-span-2 md:col-span-1">
           <CardContent className="p-4">
             <div className="text-center">
               <TrendingUp className="size-5 text-[#AB47BC] mx-auto mb-2" />
@@ -194,7 +194,7 @@ export default function StudentAttendancePage() {
             <CardTitle>Course-wise Attendance</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {courseStats.map((course) => (
                 <div key={course.id} className="p-4 border border-[#E0E0E0] rounded-lg">
                   <div className="space-y-3">
@@ -240,12 +240,13 @@ export default function StudentAttendancePage() {
       {/* Filter */}
       <Card>
         <CardContent className="p-4">
-          <div className="flex items-center gap-4">
-            <label className="text-sm font-medium text-[#374151]">Filter by Course:</label>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+            <label htmlFor="attendance-course-filter" className="text-sm font-medium text-[#374151] shrink-0">Filter by Course:</label>
             <select
+              id="attendance-course-filter"
               value={selectedCourse}
               onChange={(e) => setSelectedCourse(e.target.value)}
-              className="px-3 py-2 border border-[#E0E0E0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E88E5] focus:border-transparent"
+              className="w-full sm:w-auto sm:max-w-md min-w-0 truncate px-3 py-2 border border-[#E0E0E0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E88E5] focus:border-transparent"
             >
               <option value="">All Courses</option>
               {enrolledCourses.map(course => (

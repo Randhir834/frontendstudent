@@ -167,7 +167,7 @@ function StudentCoursesContent() {
                 <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-800 mb-4 sm:mb-5">
                   Available Courses
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
                   {courses
                     .filter(c => !c.is_enrolled)
                     .map((course) => (
@@ -188,7 +188,7 @@ function StudentCoursesContent() {
                 <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-800 mb-4 sm:mb-5">
                   Enrolled Courses
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
                   {courses
                     .filter(c => c.is_enrolled && c.progress !== 100)
                     .map((course) => (
@@ -209,7 +209,7 @@ function StudentCoursesContent() {
                 <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-800 mb-4 sm:mb-5">
                   Completed Courses
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
                   {courses
                     .filter(c => c.is_enrolled && c.progress === 100)
                     .map((course) => (

@@ -96,20 +96,20 @@ export default function EnrolledCourseDetailsPage({ params }: { params: Promise<
         <div className="space-y-6">
           {/* Course Info */}
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6">
               <div className="space-y-4">
                 {/* Title and Status */}
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1">
-                    <h1 className="text-2xl md:text-3xl font-bold text-[#1E3A5F] mb-2">
+                <div className="flex flex-col-reverse sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+                  <div className="flex-1 min-w-0">
+                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-[#1E3A5F] mb-2 break-words">
                       {course.title}
                     </h1>
-                    <div className="flex items-center gap-4 text-sm text-[#78909C]">
-                      <div className="flex items-center gap-1">
-                        <Users className="size-4" />
-                        <span>{instructorNames}</span>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#78909C]">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <Users className="size-4 shrink-0" />
+                        <span className="truncate">{instructorNames}</span>
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 whitespace-nowrap">
                         <Clock className="size-4" />
                         <span>{course.duration_value} {course.duration_unit}</span>
                       </div>
@@ -122,7 +122,7 @@ export default function EnrolledCourseDetailsPage({ params }: { params: Promise<
                     </div>
                   </div>
                   
-                  <div className="flex flex-col items-end gap-2">
+                  <div className="flex flex-row sm:flex-col items-center sm:items-end gap-2 shrink-0">
                     <span className={`px-3 py-1 text-sm font-medium rounded-full ${
                       course.level === 'beginner' ? 'bg-[#EFF6FF] text-[#1E40AF]' :
                       course.level === 'intermediate' ? 'bg-[#FEF3C7] text-[#D97706]' :

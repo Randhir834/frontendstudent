@@ -132,12 +132,12 @@ export default function StudentQuizDetailsPage() {
 
   return (
     <div className="p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6">
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-4">
         <Button variant="outline" onClick={() => router.back()}>
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="flex-1">
-          <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-text-primary">
+        <div className="flex-1 min-w-[12rem]">
+          <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-text-primary break-words">
             {quiz.title}
           </h1>
           <p className="text-xs sm:text-sm text-text-muted mt-1">{quiz.course_title}</p>

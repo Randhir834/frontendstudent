@@ -6,6 +6,7 @@ import Head from 'next/head';
 import Image from 'next/image';
 import { ArrowRight, CheckCircle, BookOpen, Users, Trophy, Star, Menu, X, Award, TrendingUp, Mail, Phone, Sparkles, Zap, Heart, Target } from 'lucide-react';
 import { contactService } from '@/services/contactService';
+import { trackParentEnquiry, trackTrialClassBooking } from '@/lib/metaPixel';
 import CourseRecommendationSection from '@/components/CourseRecommendation/CourseRecommendationSection';
 import CoursesSection from '@/components/CoursesSection/CoursesSection';
 import WriteReview from '@/components/WriteReview';
@@ -147,7 +148,11 @@ export default function Home() {
         message: formData.message,
         type: 'trial' // This form is primarily for trial requests
       });
-      
+
+      // Meta Pixel conversions – fixed labels only, no form data is sent.
+      trackParentEnquiry('trial');
+      trackTrialClassBooking();
+
       setSubmitted(true);
       setTimeout(() => {
         setSubmitted(false);
@@ -576,7 +581,7 @@ export default function Home() {
                 <div className={`absolute -inset-3 sm:-inset-4 bg-gradient-to-r ${item.glowColor} rounded-2xl sm:rounded-3xl blur-2xl opacity-0 group-hover:opacity-100 transition-all duration-500`}></div>
                 
                 {/* Premium Card - Fully Responsive */}
-                <div className="relative bg-gradient-to-br from-white/5 to-white/10 backdrop-blur-xl rounded-2xl sm:rounded-3xl p-6 sm:p-7 lg:p-8 xl:p-10 border border-white/10 hover:border-white/20 transition-all duration-500 group-hover:translate-y-[-8px] shadow-2xl h-full min-h-[320px] sm:min-h-[360px] lg:min-h-[400px] flex flex-col">
+                <div className="relative bg-gradient-to-br from-white/5 to-white/10 backdrop-blur-xl rounded-2xl sm:rounded-3xl p-6 sm:p-7 lg:p-8 xl:p-10 border border-white/10 hover:border-white/20 transition-all duration-500 group-hover:translate-y-[-8px] shadow-2xl h-full lg:min-h-[400px] flex flex-col">
                   {/* Icon Container - Responsive */}
                   <div className="mb-5 sm:mb-6">
                     <div className={`inline-flex w-16 h-16 sm:w-18 sm:h-18 lg:w-20 lg:h-20 items-center justify-center rounded-xl sm:rounded-2xl bg-gradient-to-br ${item.color} shadow-xl transform group-hover:scale-110 transition-all duration-500 flex-shrink-0`}>

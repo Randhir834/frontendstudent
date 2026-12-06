@@ -212,9 +212,9 @@ export default function StudentMyAttemptsPage() {
                         : 'border-red-200 bg-red-50'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-4">
-                        <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-white ${
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                        <div className={`w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-full flex items-center justify-center font-bold text-white ${
                           !isCompleted
                             ? 'bg-blue-600'
                             : passed 
@@ -224,11 +224,11 @@ export default function StudentMyAttemptsPage() {
                           {attempt.attempt_number}
                         </div>
                         
-                        <div>
+                        <div className="min-w-0">
                           <h3 className="font-semibold text-text-primary">
                             Attempt #{attempt.attempt_number}
                           </h3>
-                          <div className="flex items-center gap-4 text-sm text-text-muted mt-1">
+                          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-4 gap-y-0.5 text-xs sm:text-sm text-text-muted mt-1">
                             <span>Started: {formatDate(attempt.started_at)}</span>
                             {attempt.completed_at && (
                               <span>Completed: {formatDate(attempt.completed_at)}</span>
@@ -237,7 +237,7 @@ export default function StudentMyAttemptsPage() {
                         </div>
                       </div>
 
-                      <div className="text-right">
+                      <div className="sm:text-right pl-[3.25rem] sm:pl-0">
                         {isCompleted ? (
                           <>
                             <p className={`text-2xl font-bold ${passed ? 'text-green-600' : 'text-red-600'}`}>
@@ -254,8 +254,8 @@ export default function StudentMyAttemptsPage() {
                     </div>
 
                     {isCompleted && (
-                      <div className="mt-3 flex items-center justify-between">
-                        <div className="flex items-center gap-2">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           {passed ? (
                             <>
                               <CheckCircle className="w-5 h-5 text-green-600" />
