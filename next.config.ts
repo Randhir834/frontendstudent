@@ -93,6 +93,7 @@ const nextConfig: NextConfig = {
   },
 
   // Generate static pages for better SEO
+  output: 'standalone',
   
   // Optimized for production
   reactStrictMode: true,

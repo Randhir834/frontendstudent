@@ -70,7 +70,7 @@ export default function SubmitAssignmentPage() {
       
       const user = JSON.parse(userStr);
       const historyRes = await fetch(
-        `/api/assignments/${assignmentId}/history/${user.id}`,
+        `${process.env.NEXT_PUBLIC_API_URL}/assignments/${assignmentId}/history/${user.id}`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }
@@ -103,7 +103,7 @@ export default function SubmitAssignmentPage() {
       setLoading(true);
       const token = localStorage.getItem('token');
       const response = await fetch(
-        `/api/assignments/${assignmentId}`,
+        `${process.env.NEXT_PUBLIC_API_URL}/assignments/${assignmentId}`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }

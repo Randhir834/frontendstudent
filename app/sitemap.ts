@@ -1,14 +1,12 @@
 import { MetadataRoute } from 'next'
 import { getPublishedBlogPostsMetadata } from '@/lib/blog'
 
-export const dynamic = 'force-dynamic';
-
-const API_URL = process.env.INTERNAL_API_URL || 'http://127.0.0.1:5001/api'
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api'
 
 async function getCourses() {
   try {
-    const response = await fetch(`${API_URL}/courses/published`, {
-      cache: 'no-store'
+    const response = await fetch(`${API_URL}/courses`, {
+      next: { revalidate: 3600 } // Revalidate every hour
     })
     if (!response.ok) return []
     const data = await response.json()

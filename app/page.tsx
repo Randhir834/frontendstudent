@@ -324,12 +324,15 @@ export default function Home() {
               <div className="space-y-6">
                 <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold text-gray-900 leading-[1.15] tracking-tight pb-2">
                   <span className="block text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 pb-1">
-                    Live Online Classes for Kids
+                    {SITE_CONFIG.business.tagline}
+                  </span>
+                  <span className="block text-gray-900 mt-2">
+                    Phonics, Public Speaking, Grammar & More
                   </span>
                 </h1>
 
                 <p className="text-lg sm:text-xl lg:text-2xl text-gray-600 leading-relaxed font-normal max-w-2xl">
-                  Our <span className="text-blue-600 font-semibold">live online classes for kids</span> ages {SITE_CONFIG.audience.ageDisplay} cover {SITE_CONFIG.courses.featured.slice(0, 3).join(', ')}, and more. Learn with expert instructors and flexible scheduling.
+                  Interactive <span className="text-blue-600 font-semibold">live classes</span> for kids aged {SITE_CONFIG.audience.ageDisplay} in {SITE_CONFIG.courses.featured.slice(0, 3).join(', ')}, and more. Expert instructors, flexible scheduling.
                 </p>
               </div>
 

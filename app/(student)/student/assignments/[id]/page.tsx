@@ -68,7 +68,7 @@ export default function AssignmentDetailPage() {
       const token = localStorage.getItem('token');
 
       // Fetch assignment details
-      const assignmentRes = await fetch(`/api/assignments/${assignmentId}`, {
+      const assignmentRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/assignments/${assignmentId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -81,7 +81,7 @@ export default function AssignmentDetailPage() {
         if (userStr) {
           const user = JSON.parse(userStr);
           const historyRes = await fetch(
-            `/api/assignments/${assignmentId}/history/${user.id}`,
+            `${process.env.NEXT_PUBLIC_API_URL}/assignments/${assignmentId}/history/${user.id}`,
             {
               headers: { Authorization: `Bearer ${token}` },
             }

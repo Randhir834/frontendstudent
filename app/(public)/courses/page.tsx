@@ -6,9 +6,7 @@ import type { Course } from '@/types';
 import Header from '@/components/layouts/Header';
 import Footer from '@/components/layouts/Footer';
 
-export const dynamic = 'force-dynamic';
-
-const API_URL = process.env.INTERNAL_API_URL || 'http://127.0.0.1:5001/api';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
 export const metadata: Metadata = {
   title: 'All Courses for Kids (Ages 4–10) – Live Online & Kolkata',

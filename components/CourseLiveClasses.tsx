@@ -1,8 +1,5 @@
 'use client';
 
-import { useLiveClassClock } from '@/hooks/useLiveClassClock';
-import { canJoinLiveClass, getLiveClassPhase } from '@/utils/liveClassTiming';
-
 import { useEffect, useState } from 'react';
 import { Calendar, Clock, Users, Loader2, ExternalLink, AlertCircle, Video } from 'lucide-react';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
@@ -14,8 +11,7 @@ interface CourseLiveClassesProps {
 }
 
 export default function CourseLiveClasses({ courseId }: CourseLiveClassesProps) {
-  const now = useLiveClassClock();
-  const [classes, setLiveClasses] = useState<LiveClass[]>([]);
+  const [liveClasses, setLiveClasses] = useState<LiveClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -24,7 +20,11 @@ export default function CourseLiveClasses({ courseId }: CourseLiveClassesProps) 
       try {
         setLoading(true);
         const data = await liveClassService.getLiveClassesByCourse(courseId);
-        setLiveClasses(data.liveClasses || []);
+        // Filter for upcoming classes only
+        const upcomingClasses = (data.liveClasses || []).filter(
+          (lc: LiveClass) => liveClassService.isUpcoming(lc.scheduled_at)
+        );
+        setLiveClasses(upcomingClasses);
         setError('');
       } catch (err) {
         console.error('Failed to fetch live classes:', err);
@@ -37,11 +37,6 @@ export default function CourseLiveClasses({ courseId }: CourseLiveClassesProps) 
 
     fetchLiveClasses();
   }, [courseId]);
-
-  const liveClasses = classes.filter((liveClass) => {
-    const phase = getLiveClassPhase(liveClass, now);
-    return phase === 'upcoming' || phase === 'live';
-  });
 
   const getTimeUntilClass = (scheduledAt: string) => {
     const now = new Date();
@@ -179,24 +174,20 @@ export default function CourseLiveClasses({ courseId }: CourseLiveClassesProps) 
                     </div>
 
                     <div className={`mt-3 text-sm font-medium ${isStartingSoon ? 'text-red-500' : 'text-[#1E88E5]'}`}>
-                      {getLiveClassPhase(liveClass, now) === 'live' ? 'Live Now' : getTimeUntilClass(liveClass.scheduled_at)}
+                      {getTimeUntilClass(liveClass.scheduled_at)}
                     </div>
                   </div>
 
-                  {canJoinLiveClass(liveClass, now) && (
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        if (canJoinLiveClass(liveClass)) window.open(liveClass.meet_link, '_blank', 'noopener,noreferrer');
-                      }}
-                      className={`flex items-center gap-2 flex-shrink-0 ${
-                        isStartingSoon ? 'bg-red-500 hover:bg-red-600' : 'bg-[#1E88E5] hover:bg-[#1E88E5]/90'
-                      }`}
-                    >
-                      <Video className="size-4" />
-                      Join Class
-                    </Button>
-                  )}
+                  <Button
+                    size="sm"
+                    onClick={() => window.open(liveClass.meet_link, '_blank')}
+                    className={`flex items-center gap-2 flex-shrink-0 ${
+                      isStartingSoon ? 'bg-red-500 hover:bg-red-600' : 'bg-[#1E88E5] hover:bg-[#1E88E5]/90'
+                    }`}
+                  >
+                    <Video className="size-4" />
+                    Join Class
+                  </Button>
                 </div>
               </div>
             );

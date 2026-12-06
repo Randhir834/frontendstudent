@@ -16,7 +16,7 @@ export default function ReviewsSection() {
     fetchReviews();
 
     // Connect to Socket.IO for real-time updates
-    const socket: Socket = io({
+    const socket: Socket = io(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001', {
       transports: ['websocket', 'polling'],
     });
 

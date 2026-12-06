@@ -15,7 +15,6 @@ export default function ForgotPasswordPage() {
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
-  const [resetToken, setResetToken] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -53,12 +52,11 @@ export default function ForgotPasswordPage() {
     setError('');
     setLoading(true);
     try {
-      const verification = await authService.verifyPasswordResetOTP({
+      await authService.verifyPasswordResetOTP({
         email,
         otp,
         expectedRole: 'student',
       });
-      setResetToken(verification.resetToken);
       setStep('password');
     } catch (err: unknown) {
       logTechnicalError('Student Verify OTP', err);
@@ -87,7 +85,6 @@ export default function ForgotPasswordPage() {
     try {
       await authService.resetPasswordWithOTP({
         email,
-        token: resetToken,
         password,
         expectedRole: 'student',
       });

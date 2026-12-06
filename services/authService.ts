@@ -86,7 +86,6 @@ export const authService = {
   },
 
   resetPasswordWithOTP: async (data: {
-    token: string;
     email?: string;
     phone?: string;
     identifier?: string;
