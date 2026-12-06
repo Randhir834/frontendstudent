@@ -37,7 +37,7 @@ export default function StudentAssignmentsPage() {
   const fetchAssignments = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/assignments`, {
+      const response = await fetch(`/api/assignments`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 

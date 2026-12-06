@@ -1,5 +1,8 @@
 'use client';
 
+import { useLiveClassClock } from '@/hooks/useLiveClassClock';
+import { canJoinLiveClass, getLiveClassPhase } from '@/utils/liveClassTiming';
+
 import { useEffect, useState, Suspense } from 'react';
 import { Calendar, Clock, Loader2, ExternalLink, AlertCircle, BookOpen, Video, User } from 'lucide-react';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
@@ -31,7 +34,8 @@ interface CourseWithLiveClasses {
 }
 
 function StudentCourseLiveClassesContent() {
-  const [courses, setCourses] = useState<CourseWithLiveClasses[]>([]);
+  const now = useLiveClassClock();
+  const [loadedCourses, setCourses] = useState<CourseWithLiveClasses[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -91,6 +95,14 @@ function StudentCourseLiveClassesContent() {
 
     return 'Starting now!';
   };
+
+  const courses = loadedCourses.map((course) => ({
+    ...course,
+    live_classes: course.live_classes.filter((liveClass) => {
+      const phase = getLiveClassPhase(liveClass, now);
+      return phase === 'upcoming' || phase === 'live';
+    }),
+  }));
 
   const totalUpcomingClasses = courses.reduce((sum, course) => sum + course.live_classes.length, 0);
 
@@ -206,7 +218,9 @@ function StudentCourseLiveClassesContent() {
                     ) : (
                       <div className="space-y-3 max-h-[400px] overflow-y-auto">
                         {course.live_classes.map((liveClass) => {
-                          const timeUntil = getTimeUntilClass(liveClass.scheduled_at);
+                          const timeUntil = getLiveClassPhase(liveClass, now) === 'live'
+                            ? 'Live Now'
+                            : getTimeUntilClass(liveClass.scheduled_at);
                           const isStartingSoon = new Date(liveClass.scheduled_at).getTime() - new Date().getTime() < 15 * 60 * 1000;
 
                           return (
@@ -254,19 +268,24 @@ function StudentCourseLiveClassesContent() {
                                   {/* Description - Hidden */}
                                 </div>
 
-                                <a
-                                  href={liveClass.meet_link}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className={`p-2 rounded-lg transition-colors flex-shrink-0 ${
-                                    isStartingSoon
-                                      ? 'bg-[#1E88E5] text-white hover:bg-[#1565C0]'
-                                      : 'bg-[#AB47BC] text-white hover:bg-[#6d28d9]'
-                                  }`}
-                                  title="Join Google Meet"
-                                >
-                                  <ExternalLink className="size-4" />
-                                </a>
+                                {canJoinLiveClass(liveClass, now) && (
+                                  <a
+                                    href={liveClass.meet_link}
+                                    onClick={(event) => {
+                                      if (!canJoinLiveClass(liveClass)) event.preventDefault();
+                                    }}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className={`p-2 rounded-lg transition-colors flex-shrink-0 ${
+                                      isStartingSoon
+                                        ? 'bg-[#1E88E5] text-white hover:bg-[#1565C0]'
+                                        : 'bg-[#AB47BC] text-white hover:bg-[#6d28d9]'
+                                    }`}
+                                    title="Join Google Meet"
+                                  >
+                                    <ExternalLink className="size-4" />
+                                  </a>
+                                )}
                               </div>
                             </div>
                           );

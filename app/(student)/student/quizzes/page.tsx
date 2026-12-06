@@ -35,7 +35,7 @@ export default function StudentQuizzesPage() {
   const fetchQuizzes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/quizzes`, {
+      const response = await fetch(`/api/quizzes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 

@@ -2,12 +2,13 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { BookOpen, Users, Star, Award, CheckCircle2, FileText } from 'lucide-react';
-import type { Course } from '@/types';
 import CourseSchema from '@/components/SEO/CourseSchema';
 import Header from '@/components/layouts/Header';
 import Footer from '@/components/layouts/Footer';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
+export const dynamic = 'force-dynamic';
+
+const API_URL = process.env.INTERNAL_API_URL || 'http://127.0.0.1:5001/api';
 
 async function getCourse(id: string) {
   try {
@@ -21,25 +22,6 @@ async function getCourse(id: string) {
   } catch (error) {
     console.error('Failed to fetch course:', error);
     return null;
-  }
-}
-
-// Generate static params for all courses at build time
-export async function generateStaticParams() {
-  try {
-    const response = await fetch(`${API_URL}/courses`, {
-      next: { revalidate: 3600 }
-    });
-    if (!response.ok) return [];
-    const data = await response.json();
-    const courses = data.courses || [];
-    
-    return courses.map((course: Course) => ({
-      id: String(course.id),
-    }));
-  } catch (error) {
-    console.error('Failed to generate static params:', error);
-    return [];
   }
 }
 

@@ -1,5 +1,8 @@
 'use client';
 
+import { useLiveClassClock } from '@/hooks/useLiveClassClock';
+import { canJoinLiveClass, getLiveClassPhase } from '@/utils/liveClassTiming';
+
 import { useEffect, useState } from 'react';
 import { Video, Calendar, Clock, ExternalLink, Sparkles, BookOpen, Filter, User } from 'lucide-react';
 import Button from '@/components/ui/Button';
@@ -21,6 +24,7 @@ interface LiveClass {
 }
 
 export default function StudentLiveClassesPage() {
+  const now = useLiveClassClock();
   const [liveClasses, setLiveClasses] = useState<LiveClass[]>([]);
   const [filteredClasses, setFilteredClasses] = useState<LiveClass[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,7 +79,7 @@ export default function StudentLiveClassesPage() {
         return;
       }
       
-      // Use the proper live-classes endpoint that returns upcoming classes for students
+      // Fetch upcoming and in-progress classes for the student.
       const response = await api.get('/live-classes');
       const classes = response.data.liveClasses || [];
       
@@ -143,29 +147,6 @@ export default function StudentLiveClassesPage() {
       const date = new Date(scheduledAt);
       const today = new Date();
       return date.toDateString() === today.toDateString();
-    } catch (error) {
-      return false;
-    }
-  };
-
-  const isPast = (scheduledAt: string): boolean => {
-    if (!scheduledAt) return false;
-    try {
-      return new Date(scheduledAt).getTime() < new Date().getTime();
-    } catch (error) {
-      return false;
-    }
-  };
-
-  const isUpcoming = (scheduledAt: string): boolean => {
-    if (!scheduledAt) return false;
-    try {
-      const classTime = new Date(scheduledAt).getTime();
-      const now = new Date().getTime();
-      const today = new Date().setHours(0, 0, 0, 0);
-      const classDate = new Date(scheduledAt).setHours(0, 0, 0, 0);
-      
-      return classDate > today || (classDate === today && classTime > now);
     } catch (error) {
       return false;
     }
@@ -365,15 +346,17 @@ export default function StudentLiveClassesPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
             {filteredClasses.map((liveClass, index) => {
               const isTodayClass = isToday(liveClass.scheduled_at);
-              const isPastClass = isPast(liveClass.scheduled_at);
-              const isUpcomingClass = isUpcoming(liveClass.scheduled_at);
+              const phase = getLiveClassPhase(liveClass, now);
+              const isLiveClass = phase === 'live';
+              const isPastClass = phase === 'completed';
+              const isUpcomingClass = phase === 'upcoming';
               const { date, time } = formatDateTime(liveClass.scheduled_at);
               
               return (
                 <div
                   key={liveClass.id}
                   className={`group bg-white rounded-2xl border-2 transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 overflow-hidden ${
-                    isTodayClass 
+                    isLiveClass || (isUpcomingClass && isTodayClass)
                       ? 'border-green-400 shadow-lg shadow-green-500/30' 
                       : isPastClass
                       ? 'border-gray-300 opacity-60'
@@ -384,13 +367,13 @@ export default function StudentLiveClassesPage() {
                   <div className="p-5 sm:p-6 space-y-4">
                     {/* Course Name with Today/Past/Upcoming Badge */}
                     <div className="space-y-2">
-                      {isTodayClass && (
+                      {(isLiveClass || (isUpcomingClass && isTodayClass)) && (
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full">
                           <Sparkles className="w-3 h-3 text-white" />
-                          <span className="text-xs font-bold text-white">Today's Class</span>
+                          <span className="text-xs font-bold text-white">{isLiveClass ? 'Live Now' : "Today's Class"}</span>
                         </div>
                       )}
-                      {isPastClass && !isTodayClass && (
+                      {isPastClass && (
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-400 rounded-full">
                           <span className="text-xs font-bold text-white">Past Class</span>
                         </div>
@@ -464,15 +447,17 @@ export default function StudentLiveClassesPage() {
                         >
                           <span>Class Ended</span>
                         </Button>
-                      ) : (
+                      ) : canJoinLiveClass(liveClass, now) && (
                         <Button
-                          onClick={() => window.open(liveClass.meet_link, '_blank')}
+                          onClick={() => {
+                            if (canJoinLiveClass(liveClass)) window.open(liveClass.meet_link, '_blank', 'noopener,noreferrer');
+                          }}
                           className={`w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 ${
-                            isTodayClass ? 'animate-pulse shadow-green-500/50' : ''
+                            isLiveClass ? 'animate-pulse shadow-green-500/50' : ''
                           }`}
                         >
                           <ExternalLink className="w-5 h-5" />
-                          <span>{isTodayClass ? 'Join Now' : 'Join Class'}</span>
+                          <span>{isLiveClass ? 'Join Now' : 'Join Class'}</span>
                         </Button>
                       )}
                     </div>

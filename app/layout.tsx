@@ -21,13 +21,16 @@ const geistMono = Geist_Mono({
   preload: true,
 });
 
+const siteTitle = 'Live Online Classes for Kids | PlayFit';
+const siteDescription = 'Live online classes for kids ages 4–10 in phonics, public speaking, grammar, and more. Learn with expert instructors and book a free trial.';
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://playfitclasses.com'),
   title: {
-    default: "Online Classes for Kids – Phonics, Public Speaking, Art & More | PlayFit",
+    default: siteTitle,
     template: "%s | PlayFit"
   },
-  description: "Live online classes for kids aged 4–10 in Kolkata and across India. Learn Phonics, Public Speaking, Art, Chess, Piano, Abacus, Coding, and Rubik's Cube with expert instructors.",
+  description: siteDescription,
   authors: [{ name: 'PlayFit' }],
   creator: 'PlayFit',
   publisher: 'PlayFit',
@@ -41,8 +44,8 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: 'https://playfitclasses.com/',
     siteName: 'PlayFit',
-    title: 'Online Classes for Kids – Phonics, Public Speaking, Art & More | PlayFit',
-    description: 'Live online classes for kids aged 4–10 in Kolkata and across India. Learn Phonics, Public Speaking, Art, Chess, Piano, Abacus, Coding, and Rubik\'s Cube.',
+    title: siteTitle,
+    description: siteDescription,
     images: [
       {
         url: '/og-image.jpg',
@@ -54,8 +57,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Online Classes for Kids – Phonics, Public Speaking, Art & More | PlayFit',
-    description: 'Live online classes for kids aged 4–10 in Kolkata and across India. Learn Phonics, Public Speaking, Art, Chess, Piano, and more.',
+    title: siteTitle,
+    description: siteDescription,
     images: ['/og-image.jpg'],
     creator: '@playfitclasses',
   },

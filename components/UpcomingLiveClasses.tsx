@@ -1,5 +1,8 @@
 'use client';
 
+import { useLiveClassClock } from '@/hooks/useLiveClassClock';
+import { canJoinLiveClass, getLiveClassPhase } from '@/utils/liveClassTiming';
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Calendar, Clock, ExternalLink, Loader2, AlertCircle, PlayCircle, Video } from 'lucide-react';
@@ -23,6 +26,7 @@ interface LiveClass {
 }
 
 export default function UpcomingLiveClasses() {
+  const now = useLiveClassClock();
   const [classes, setClasses] = useState<LiveClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -30,17 +34,17 @@ export default function UpcomingLiveClasses() {
   useEffect(() => {
     fetchLiveClasses();
 
-    // Auto-refresh every 30 seconds to update class statuses
+    // Refresh scheduled classes in the background.
     const interval = setInterval(() => {
-      fetchLiveClasses();
+      fetchLiveClasses(false);
     }, 30000);
 
     return () => clearInterval(interval);
   }, []);
 
-  const fetchLiveClasses = async () => {
+  const fetchLiveClasses = async (showLoading = true) => {
     try {
-      setLoading(true);
+      if (showLoading) setLoading(true);
       
       // Check if user is authenticated
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
@@ -56,28 +60,16 @@ export default function UpcomingLiveClasses() {
       const response = await api.get('/live-classes');
       const allClasses = response.data.liveClasses || [];
       
-      // Get current date/time
-      const now = new Date();
-      
-      // Filter for upcoming classes only (future or happening soon)
-      const upcomingClasses = allClasses.filter((liveClass: LiveClass) => {
-        const scheduledTime = new Date(liveClass.scheduled_at);
-        return scheduledTime.getTime() > now.getTime() && liveClass.status === 'scheduled';
-      });
-
-      // Sort by scheduled date/time (earliest first)
-      const sortedClasses = upcomingClasses.sort((a: LiveClass, b: LiveClass) => {
-        return new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime();
-      });
-
-      // Get only the top 3 classes
-      const topClasses = sortedClasses.slice(0, 3);
-      setClasses(topClasses);
+      setClasses(allClasses.sort((a: LiveClass, b: LiveClass) =>
+        new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime()
+      ));
       setError('');
     } catch (err: any) {
       console.error('Failed to fetch live classes:', err);
       
       const status = err.response?.status;
+      if (!showLoading && (!status || status >= 500)) return;
+
       if (status === 401) {
         // Don't show error for auth issues - user might not be logged in yet
         console.log('Authentication required for live classes');
@@ -225,7 +217,12 @@ export default function UpcomingLiveClasses() {
     );
   }
 
-  if (classes.length === 0) {
+  const visibleClasses = classes.filter((liveClass) => {
+    const phase = getLiveClassPhase(liveClass, now);
+    return phase === 'upcoming' || phase === 'live';
+  }).slice(0, 3);
+
+  if (visibleClasses.length === 0) {
     return (
       <div className="relative">
         {/* Background Gradient Blur */}
@@ -299,10 +296,11 @@ export default function UpcomingLiveClasses() {
         </CardHeader>
         <CardContent className="px-8 sm:px-10 py-6 sm:py-8">
           <div className="space-y-3 sm:space-y-4">
-            {classes.map((liveClass, index) => {
+            {visibleClasses.map((liveClass, index) => {
               const isTodayClass = isToday(liveClass.scheduled_at);
               const isStartingSoonClass = isStartingSoon(liveClass.scheduled_at);
-              const timeUntil = getTimeUntilClass(liveClass.scheduled_at);
+              const isLive = getLiveClassPhase(liveClass, now) === 'live';
+              const timeUntil = isLive ? 'Live Now' : getTimeUntilClass(liveClass.scheduled_at);
 
               // Define gradient colors for each class card
               const gradients = [
@@ -385,28 +383,33 @@ export default function UpcomingLiveClasses() {
 
                       {/* Join Button */}
                       <div className="flex sm:flex-col items-center sm:items-end gap-2 flex-shrink-0">
-                        <a
-                          href={liveClass.meet_link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={`inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all duration-300 hover:scale-105 shadow-lg hover:shadow-xl whitespace-nowrap ${
-                            isStartingSoonClass
-                              ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white hover:from-green-600 hover:to-emerald-600'
-                              : `bg-gradient-to-r ${gradient.from} ${gradient.to} text-white hover:opacity-90`
-                          }`}
-                        >
-                          {isStartingSoonClass ? (
-                            <>
-                              <PlayCircle className="w-4 h-4" />
-                              Join Now
-                            </>
-                          ) : (
-                            <>
-                              <ExternalLink className="w-4 h-4" />
-                              Join Class
-                            </>
-                          )}
-                        </a>
+                        {canJoinLiveClass(liveClass, now) && (
+                          <a
+                            href={liveClass.meet_link}
+                            onClick={(event) => {
+                              if (!canJoinLiveClass(liveClass)) event.preventDefault();
+                            }}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all duration-300 hover:scale-105 shadow-lg hover:shadow-xl whitespace-nowrap ${
+                              isStartingSoonClass
+                                ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white hover:from-green-600 hover:to-emerald-600'
+                                : `bg-gradient-to-r ${gradient.from} ${gradient.to} text-white hover:opacity-90`
+                            }`}
+                          >
+                            {isLive || isStartingSoonClass ? (
+                              <>
+                                <PlayCircle className="w-4 h-4" />
+                                Join Now
+                              </>
+                            ) : (
+                              <>
+                                <ExternalLink className="w-4 h-4" />
+                                Join Class
+                              </>
+                            )}
+                          </a>
+                        )}
                       </div>
                     </div>
 

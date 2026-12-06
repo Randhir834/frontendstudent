@@ -50,7 +50,7 @@ export default function StudentQuizDetailsPage() {
       const token = localStorage.getItem('token');
 
       // Fetch quiz details
-      const quizResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/quizzes/${quizId}`, {
+      const quizResponse = await fetch(`/api/quizzes/${quizId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -61,7 +61,7 @@ export default function StudentQuizDetailsPage() {
 
       // Fetch my attempts
       const attemptsResponse = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/quizzes/my-attempts/list`,
+        `/api/quizzes/my-attempts/list`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }

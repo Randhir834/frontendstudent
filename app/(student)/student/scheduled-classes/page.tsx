@@ -1,5 +1,8 @@
 'use client';
 
+import { useLiveClassClock } from '@/hooks/useLiveClassClock';
+import { canJoinLiveClass, getLiveClassPhase } from '@/utils/liveClassTiming';
+
 import { useEffect, useState } from 'react';
 import {
   Calendar,
@@ -27,9 +30,10 @@ interface ScheduledClassCard extends LiveClass {
 }
 
 export default function StudentScheduledClassesPage() {
+  const now = useLiveClassClock();
   const [classes, setClasses] = useState<ScheduledClassCard[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'upcoming' | 'live' | 'completed'>('upcoming');
+  const [filter, setFilter] = useState<'all' | 'upcoming' | 'live' | 'completed'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [error, setError] = useState('');
 
@@ -50,16 +54,6 @@ export default function StudentScheduledClassesPage() {
   useEffect(() => {
     fetchScheduledClasses();
   }, []);
-
-  const getClassStatus = (scheduledAt: string, durationMinutes: number) => {
-    const now = new Date();
-    const scheduledDate = new Date(scheduledAt);
-    const endDate = new Date(scheduledDate.getTime() + durationMinutes * 60000);
-
-    if (now < scheduledDate) return 'upcoming';
-    if (now >= scheduledDate && now <= endDate) return 'live';
-    return 'completed';
-  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -88,7 +82,7 @@ export default function StudentScheduledClassesPage() {
   };
 
   const filteredClasses = classes.filter((c) => {
-    const status = getClassStatus(c.scheduled_at, c.duration_minutes);
+    const status = getLiveClassPhase(c, now);
     const matchesFilter = filter === 'all' || status === filter;
     const matchesSearch =
       !searchQuery ||
@@ -101,9 +95,9 @@ export default function StudentScheduledClassesPage() {
 
   const stats = {
     total: classes.length,
-    upcoming: classes.filter((c) => getClassStatus(c.scheduled_at, c.duration_minutes) === 'upcoming').length,
-    live: classes.filter((c) => getClassStatus(c.scheduled_at, c.duration_minutes) === 'live').length,
-    completed: classes.filter((c) => getClassStatus(c.scheduled_at, c.duration_minutes) === 'completed').length,
+    upcoming: classes.filter((c) => getLiveClassPhase(c, now) === 'upcoming').length,
+    live: classes.filter((c) => getLiveClassPhase(c, now) === 'live').length,
+    completed: classes.filter((c) => getLiveClassPhase(c, now) === 'completed').length,
   };
 
   const formatDateTime = (dateString: string) => {
@@ -211,7 +205,7 @@ export default function StudentScheduledClassesPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredClasses.map((classItem) => {
-                const status = getClassStatus(classItem.scheduled_at, classItem.duration_minutes);
+                const status = getLiveClassPhase(classItem, now);
                 const { date, time } = formatDateTime(classItem.scheduled_at);
 
                 return (
@@ -288,17 +282,19 @@ export default function StudentScheduledClassesPage() {
 
                         {/* Actions */}
                         <div className="flex gap-2 pt-4 border-t border-gray-100">
-                          {status === 'live' || status === 'upcoming' ? (
+                          {canJoinLiveClass(classItem, now) ? (
                             <Button
                               variant="primary"
                               size="sm"
-                              onClick={() => handleJoinClass(classItem.meet_link)}
+                              onClick={() => {
+                                if (canJoinLiveClass(classItem)) handleJoinClass(classItem.meet_link);
+                              }}
                               className="flex-1"
                             >
                               <ExternalLink className="w-4 h-4 mr-2" />
                               {status === 'live' ? 'Join Now' : 'Join Class'}
                             </Button>
-                          ) : (
+                          ) : status === 'completed' && (
                             <Button variant="outline" size="sm" className="flex-1" disabled>
                               Class Ended
                             </Button>

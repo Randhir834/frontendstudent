@@ -1,3 +1,4 @@
+import ShareArticleButton from './ShareArticleButton';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -5,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { getBlogPostBySlug, getAllBlogSlugs, getRelatedBlogPosts } from '@/lib/blog';
 import Header from '@/components/layouts/Header';
 import Footer from '@/components/layouts/Footer';
-import { ArrowLeft, Calendar, Clock, User, Share2, BookOpen, ArrowRight } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, User, BookOpen, ArrowRight } from 'lucide-react';
 import { SITE_CONFIG } from '@/lib/siteConfig';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -19,8 +20,9 @@ export async function generateStaticParams() {
 }
 
 // Generate metadata for each blog post
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const post = getBlogPostBySlug(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const post = getBlogPostBySlug(slug);
 
   if (!post) {
     return {
@@ -28,7 +30,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     };
   }
 
-  const canonicalUrl = `${SITE_CONFIG.urls.main}/blog/${params.slug}`;
+  const canonicalUrl = `${SITE_CONFIG.urls.main}/blog/${slug}`;
 
   return {
     title: post.title,
@@ -63,8 +65,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 }
 
 // Server component for blog post
-export default function BlogPostPage({ params }: { params: { slug: string } }) {
-  const post = getBlogPostBySlug(params.slug);
+export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const post = getBlogPostBySlug(slug);
 
   if (!post || !post.published) {
     notFound();
@@ -246,24 +249,7 @@ export default function BlogPostPage({ params }: { params: { slug: string } }) {
             <div className="bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-8 shadow-xl mb-8">
               <h3 className="text-xl font-bold text-gray-900 mb-4 text-center">Share this article</h3>
               <div className="flex items-center justify-center gap-4">
-                <button
-                  onClick={() => {
-                    if (navigator.share) {
-                      navigator.share({
-                        title: post.title,
-                        text: post.description,
-                        url: window.location.href,
-                      });
-                    } else {
-                      navigator.clipboard.writeText(window.location.href);
-                      alert('Link copied to clipboard!');
-                    }
-                  }}
-                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all shadow-lg hover:shadow-xl"
-                >
-                  <Share2 className="w-5 h-5" />
-                  Share Article
-                </button>
+                <ShareArticleButton title={post.title} description={post.description} />
               </div>
             </div>
 
